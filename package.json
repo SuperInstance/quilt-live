@@ -1,0 +1,23 @@
+{
+  "name": "quilt-live",
+  "version": "0.2.0",
+  "description": "A portable, reactive data OS in a single HTML file",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/run-all.js",
+    "test:engine": "node test/engine.test.js",
+    "test:examples": "node test/examples.test.js",
+    "test:browser": "node test/browser.test.js",
+    "test:ui": "node test/ui.test.js",
+    "test:e2e": "node test/e2e.test.js"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/quilt-live.git"
+  },
+  "keywords": ["reactive", "spreadsheet", "dataflow", "single-file", "portable"],
+  "engines": {
+    "node": ">=14"
+  }
+}

@@ -676,7 +676,41 @@ function coerceScalar(v) {
   if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
     return v.slice(1, -1);
   }
+  if (v.startsWith('{') && v.endsWith('}')) {
+    return parseFlowMap(v);
+  }
   return v;
+}
+
+function parseFlowMap(v) {
+  // Naive inline flow-style map: { key: value, key: value }
+  const inner = v.slice(1, -1).trim();
+  if (inner === '') return {};
+  const obj = {};
+  // Split on commas not inside quotes.
+  const parts = [];
+  let depth = 0, cur = '', inStr = null;
+  for (const c of inner) {
+    if (inStr) {
+      cur += c;
+      if (c === inStr) inStr = null;
+    } else if (c === '"' || c === "'") {
+      cur += c;
+      inStr = c;
+    } else if (c === '{' || c === '[') { depth++; cur += c; }
+    else if (c === '}' || c === ']') { depth--; cur += c; }
+    else if (c === ',' && depth === 0) { parts.push(cur); cur = ''; }
+    else cur += c;
+  }
+  if (cur) parts.push(cur);
+  for (const part of parts) {
+    const colonAt = part.indexOf(':');
+    if (colonAt === -1) continue;
+    const k = part.slice(0, colonAt).trim();
+    const val = part.slice(colonAt + 1).trim();
+    obj[k] = coerceScalar(val);
+  }
+  return obj;
 }
 
 function skipCellsBlock(lines, i) {
@@ -714,7 +748,28 @@ function readCells(lines, start) {
         const k = m[1];
         let v = m[2].trim();
         let brokeAtNextCell = false;
-        if (v === '' || v === '|') {
+        // Block list: a `key:` followed by `  - item` lines.
+        // Example:
+        //   rules:
+        //     - when: "..."
+        //       route: { ... }
+        //     - when: "..."
+        if (v === '' && lines[i + 1] && lines[i + 1].match(/^      -\s+/)) {
+          i++;
+          const items = [];
+          while (i < lines.length && lines[i].match(/^      -\s+/)) {
+            const itemLines = [lines[i].replace(/^      -\s+/, '')];
+            i++;
+            while (i < lines.length && (lines[i].startsWith('        ') || lines[i] === '')) {
+              if (lines[i] === '') break;
+              itemLines.push(lines[i].replace(/^        /, ''));
+              i++;
+            }
+            // Parse the item as a mini-YAML object.
+            items.push(parseObject(itemLines));
+          }
+          v = items;
+        } else if (v === '' || v === '|') {
           // block scalar (multi-line)
           i++;
           const block = [];
@@ -770,6 +825,20 @@ function parseInlineList(v) {
     if (/^-?\d+$/.test(s)) return Number(s);
     return s;
   });
+}
+
+function parseObject(lines) {
+  // Parse a list of "key: value" lines into an object. Handles
+  // inline flow-style maps like `{ cell: greeting.formal }`.
+  const obj = {};
+  for (const raw of lines) {
+    const m = raw.match(/^(\w+):\s*(.*)$/);
+    if (!m) continue;
+    const k = m[1];
+    const v = m[2].trim();
+    obj[k] = coerceScalar(v);
+  }
+  return obj;
 }
 
 // =============================================================================
@@ -2032,6 +2101,10 @@ window.saveToCookie = saveToCookie;
 window.loadFromCookie = loadFromCookie;
 window.snapshotEngine = snapshotEngine;
 window.loadSnapshot = loadSnapshot;
+window.openHelp = openHelp;
+window.openAddCell = openAddCell;
+window.closeAddCell = closeAddCell;
+window.confirmAddCell = confirmAddCell;
 
 })();
 </script>
