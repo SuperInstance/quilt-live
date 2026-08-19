@@ -1,0 +1,79 @@
+# examples/tic-tac-toe.yaml — A tic-tac-toe board with reactive win detection.
+#
+# Nine position cells form the board. The win cells compute whether
+# the current player has a winning line. The status cell picks the
+# current outcome.
+
+id: tic-tac-toe
+title: "Tic tac toe"
+description: "A reactive board. Each win check updates instantly."
+version: 0.1.0
+cells:
+  - id: board.a1
+    kind: value
+    value: ""
+  - id: board.a2
+    kind: value
+    value: ""
+  - id: board.a3
+    kind: value
+    value: ""
+  - id: board.b1
+    kind: value
+    value: "X"
+  - id: board.b2
+    kind: value
+    value: "O"
+  - id: board.b3
+    kind: value
+    value: ""
+  - id: board.c1
+    kind: value
+    value: "X"
+  - id: board.c2
+    kind: value
+    value: ""
+  - id: board.c3
+    kind: value
+    value: "O"
+
+  # Win lines (8 total in tic-tac-toe).
+  - id: win.row_a
+    kind: formula
+    expr: "=board.a1 != '' && board.a1 == board.a2 && board.a2 == board.a3"
+  - id: win.row_b
+    kind: formula
+    expr: "=board.b1 != '' && board.b1 == board.b2 && board.b2 == board.b3"
+  - id: win.row_c
+    kind: formula
+    expr: "=board.c1 != '' && board.c1 == board.c2 && board.c2 == board.c3"
+
+  - id: win.col_a
+    kind: formula
+    expr: "=board.a1 != '' && board.a1 == board.b1 && board.b1 == board.c1"
+  - id: win.col_b
+    kind: formula
+    expr: "=board.a2 != '' && board.a2 == board.b2 && board.b2 == board.c2"
+  - id: win.col_c
+    kind: formula
+    expr: "=board.a3 != '' && board.a3 == board.b3 && board.b3 == board.c3"
+
+  - id: win.diag_1
+    kind: formula
+    expr: "=board.a1 != '' && board.a1 == board.b2 && board.b2 == board.c3"
+  - id: win.diag_2
+    kind: formula
+    expr: "=board.a3 != '' && board.a3 == board.b2 && board.b2 == board.c1"
+
+  - id: won
+    kind: formula
+    expr: "=win.row_a || win.row_b || win.row_c || win.col_a || win.col_b || win.col_c || win.diag_1 || win.diag_2"
+    description: "True if either player has a winning line"
+
+  - id: is_draw
+    kind: formula
+    expr: "=!won && board.a1 != '' && board.a2 != '' && board.a3 != '' && board.b1 != '' && board.b2 != '' && board.b3 != '' && board.c1 != '' && board.c2 != '' && board.c3 != ''"
+
+  - id: status
+    kind: formula
+    expr: "=won ? 'win' : (is_draw ? 'draw' : 'in progress')"

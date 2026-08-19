@@ -1,0 +1,52 @@
+# examples/counter-service.yaml — A reactive counter with audit log.
+#
+# A program cell runs each time n is set, and a listener records the
+# last change. The audit log cell is itself a value, but the listener
+# uses a program to push to it.
+#
+# This shows how program + listener cells can be composed to build
+# useful reactive behavior.
+
+id: counter-service
+title: "Counter with audit"
+description: "Set the count. Each change is logged."
+version: 0.1.0
+cells:
+  - id: n
+    kind: value
+    value: 0
+    description: "The current count"
+
+  - id: audit.last_change
+    kind: value
+    value: "init: 0"
+    description: "Most recent change description"
+
+  - id: audit.count
+    kind: value
+    value: 0
+    description: "How many times n has been changed"
+
+  - id: on_change
+    kind: program
+    code: |
+      const cur = runtime.get("n").data;
+      const prev = runtime.get("audit.count").data || 0;
+      runtime.set("audit.count", prev + 1);
+      runtime.set("audit.last_change", "set n=" + cur);
+      return { n: cur, audit: prev + 1 };
+
+  - id: doubled
+    kind: formula
+    expr: "=n * 2"
+
+  - id: is_even
+    kind: formula
+    expr: "=n % 2 == 0"
+
+  - id: next
+    kind: program
+    code: |
+      const cur = runtime.get("n").data;
+      await runtime.set("n", cur + 1);
+      return cur + 1;

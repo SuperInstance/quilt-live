@@ -1,0 +1,59 @@
+# examples/budget-tracker.yaml — A simple monthly budget tracker.
+# Load this into Quilt Live (or any Quilt engine) and watch your budget
+# update reactively as you change line items.
+#
+# Total budget:    $5000
+# Items: rent, food, transit, fun
+# Result: total spent, remaining, % used, status
+
+id: budget
+title: "Monthly budget"
+description: "React to a changing line item — see your remaining budget instantly."
+version: 0.1.0
+cells:
+  - id: budget.total
+    kind: value
+    value: 5000
+    description: "Total monthly budget in dollars"
+
+  - id: spend.rent
+    kind: value
+    value: 1800
+  - id: spend.food
+    kind: value
+    value: 600
+  - id: spend.transit
+    kind: value
+    value: 120
+  - id: spend.fun
+    kind: value
+    value: 200
+  - id: spend.misc
+    kind: value
+    value: 50
+
+  - id: spent
+    kind: formula
+    expr: "=spend.rent + spend.food + spend.transit + spend.fun + spend.misc"
+    description: "Total spent across all line items"
+
+  - id: remaining
+    kind: formula
+    expr: "=budget.total - spent"
+    description: "How much you have left"
+
+  - id: percent_used
+    kind: formula
+    expr: "=spent / budget.total"
+    description: "What fraction of the budget is gone"
+
+  - id: status
+    kind: formula
+    expr: "=percent_used > 0.9 ? 'danger' : (percent_used > 0.7 ? 'warning' : 'ok')"
+    description: "Traffic-light status"
+
+  - id: log.alert
+    kind: listener
+    watch: status
+    condition: "status == 'danger'"
+    action: "console.log('Over 90% of budget used!')"

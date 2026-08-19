@@ -1,0 +1,46 @@
+# examples/api-fetch.yaml — Fetch from a public API and derive results.
+#
+# API cells fetch on first read. Formula cells compute aggregates. Program
+# cells can poll or transform the result.
+#
+# This shows how Quilt composes external data with reactive logic.
+
+id: github-tracker
+title: "GitHub repo tracker"
+description: "Fetch a public GitHub API and display derived stats."
+version: 0.1.0
+cells:
+  - id: config.username
+    kind: value
+    value: "SuperInstance"
+
+  - id: api.user
+    kind: api
+    endpoint: "https://api.github.com/users/{config.username}"
+    method: GET
+    description: "Public user profile"
+
+  - id: api.repos
+    kind: api
+    endpoint: "https://api.github.com/users/{config.username}/repos"
+    method: GET
+    description: "List of public repos"
+
+  - id: stats.public_repos
+    kind: formula
+    expr: "=api.user.status == 200 ? api.user.body.public_repos : 0"
+    description: "Count of public repos"
+
+  - id: stats.followers
+    kind: formula
+    expr: "=api.user.status == 200 ? api.user.body.followers : 0"
+
+  - id: stats.first_repo
+    kind: program
+    code: |
+      if (api.repos.status !== 200) return { error: "no repos" };
+      const repos = api.repos.body || [];
+      if (repos.length === 0) return null;
+      const sorted = repos.slice().sort((a, b) =>
+        new Date(a.created_at) - new Date(b.created_at));
+      return { name: sorted[0].name, created: sorted[0].created_at };
