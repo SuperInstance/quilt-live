@@ -24,6 +24,102 @@
 
 **One file. Browser-native. State saveable as a cookie or a downloadable .html you can email, commit, or run offline forever.**
 
+---
+
+## ⚡ What you can do in 60 seconds
+
+```
+   1. Open quilt-live.html in any browser             (no install)
+   2. Click "Add cell" → "Formula"                     (no account)
+   3. Set id to "greeting", expr to '"Hello, " + name'
+   4. Add a value cell: id "name", value "world"
+   5. Watch "greeting" compute: "Hello, world!"       (no network)
+   6. Change "name" to "Quilt" → "greeting" updates    (reactive)
+   7. Click "Download" → save the file with state      (portable)
+   8. Open the downloaded file offline → it just works (no server)
+```
+
+That's the whole product. One file. The cell model. Reactive by default.
+
+**[→ Try it now](https://superinstance.github.io/quilt/landing/quilt-live.html)**
+
+---
+
+## 🎬 The 8 cell kinds, in 8 pictures
+
+```
+   ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────┐
+   │   📦    │  │   ƒ     │  │   ▶    │  │   👁    │  │   🌐    │
+   │  value  │─▶│ formula │─▶│program │─▶│ sensor  │─▶│   api   │
+   │ 5,000   │  │  2,520  │  │ async   │  │ polled  │  │ remote  │
+   └─────────┘  └─────────┘  └─────────┘  └─────────┘  └─────────┘
+
+   ┌─────────┐  ┌─────────┐  ┌─────────┐
+   │   🔔    │  │   ↪    │  │   🔌   │
+   │listener │  │ router  │  │   io   │
+   │ fires   │  │context  │  │ device │
+   └─────────┘  └─────────┘  └─────────┘
+```
+
+Each is a first-class primitive. They're composable. The reactive engine handles the propagation.
+
+---
+
+## 🌊 Reactive propagation, illustrated
+
+```
+   Time ──────────────────────────────────────────────────────────▶
+
+   t=0   set budget.total = 5000     ─┐
+                                     │
+   t=1   set spend.rent = 1800       ─┤
+                                     │   cascade
+   t=2   set spend.food = 600        ─┤   ─▶ spent = 2,520
+                                     │   ─▶ remaining = 2,480
+   t=3   set spend.transit = 120    ─┘   ─▶ percent = 50.4%
+                                          ─▶ status = "ok"
+```
+
+You write the cells. The engine handles the order. The order of writes doesn't matter — the engine computes in dependency order, topologically.
+
+---
+
+## 🎁 What's in the box
+
+- **70 KB** single HTML file (engine + UI + 5 starter examples)
+- **0 dependencies** — no build step, no npm, no fetch, no internet
+- **54 working examples** across 8+ domains (productivity, finance, fitness, music, photography, education, automotive, networking, communication, science, security, geography, real estate, travel, gaming, dev tools, time, showcase)
+- **Cookie save** — your state persists across browser sessions
+- **Downloadable HTML** — bake your state into the file; share via email, commit to git, run offline forever
+- **Real-browser tested** — 5 test suites, 146 verified checks
+- **Same model as the larger runtimes** — sheets written for Quilt Live run on `@quilt/core` (TypeScript) and `quilt` (Rust)
+
+---
+
+## 🛠️ Build it yourself
+
+```bash
+# Clone
+git clone https://github.com/SuperInstance/quilt-live.git
+cd quilt-live
+
+# Develop
+node test/engine.test.js      # 17 engine unit tests
+node test/examples.test.js    # 54 examples in Node
+node test/browser.test.js     # 54 examples in real Chrome
+node test/ui.test.js          # 5 UI examples
+node test/e2e.test.js         # 16-step visitor journey
+node test/run-all.js          # all 5 in sequence
+
+# Build the single-file artifact
+node build.js
+# → dist/quilt-live.html (~70 KB)
+```
+
+---
+
+
+
 **54 ready-to-load examples** in [`examples/`](examples/) — covering productivity, finance, fitness, music, photography, education, automotive, networking, communication, science, security, geography, real estate, travel, gaming, dev tools, time, and showcase patterns. Browse the full list in [EXAMPLES.md](EXAMPLES.md). The [`docs/patterns.md`](docs/patterns.md) catalog shows the reusable shapes.
 
 | Spec   | Value                                                    |
