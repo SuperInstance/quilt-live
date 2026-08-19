@@ -1,0 +1,62 @@
+# examples/caesar-cipher.yaml — A Caesar cipher.
+#
+# Each letter is shifted by N positions. The shift value is configurable.
+# The encode and decode programs use runtime.get to share state.
+#
+# Pattern: per-character transformation with letter indexing.
+
+id: cipher
+title: "Caesar cipher"
+description: "Shift each letter by N positions. Encode and decode."
+version: 0.1.0
+cells:
+  - id: input
+    kind: value
+    value: "Hello, world!"
+  - id: shift
+    kind: value
+    value: 3
+    description: "Classic Caesar used 3"
+
+  - id: encode
+    kind: program
+    code: |
+      const text = runtime.get('input').data || '';
+      const n = runtime.get('shift').data || 0;
+      let out = '';
+      for (const ch of text) {
+        if (ch >= 'a' && ch <= 'z') out += String.fromCharCode((ch.charCodeAt(0) - 97 + n) % 26 + 97);
+        else if (ch >= 'A' && ch <= 'Z') out += String.fromCharCode((ch.charCodeAt(0) - 65 + n) % 26 + 65);
+        else out += ch;
+      }
+      return out;
+
+  - id: decode
+    kind: program
+    code: |
+      const text = runtime.get('encode').data || '';
+      const n = (runtime.get('shift').data || 0) % 26;
+      let out = '';
+      for (const ch of text) {
+        if (ch >= 'a' && ch <= 'z') out += String.fromCharCode((ch.charCodeAt(0) - 97 - n + 26) % 26 + 97);
+        else if (ch >= 'A' && ch <= 'Z') out += String.fromCharCode((ch.charCodeAt(0) - 65 - n + 26) % 26 + 65);
+        else out += ch;
+      }
+      return out;
+
+  - id: round_trip
+    kind: formula
+    expr: "=decode === input"
+    description: "True if decode(encode(x)) === x"
+
+  - id: shifts.3
+    kind: program
+    code: "const n = 3; const t = runtime.get('input').data; let o = ''; for (const c of t) o += (c >= 'a' && c <= 'z') ? String.fromCharCode((c.charCodeAt(0) - 97 + n) % 26 + 97) : (c >= 'A' && c <= 'Z') ? String.fromCharCode((c.charCodeAt(0) - 65 + n) % 26 + 65) : c; return o;"
+  - id: shifts.13
+    kind: program
+    code: "const n = 13; const t = runtime.get('input').data; let o = ''; for (const c of t) o += (c >= 'a' && c <= 'z') ? String.fromCharCode((c.charCodeAt(0) - 97 + n) % 26 + 97) : (c >= 'A' && c <= 'Z') ? String.fromCharCode((c.charCodeAt(0) - 65 + n) % 26 + 65) : c; return o;"
+    description: "ROT13 — the classic"
+
+  - id: is_rot13
+    kind: program
+    code: "return runtime.get('shift').data === 13;"

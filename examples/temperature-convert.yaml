@@ -1,0 +1,48 @@
+# examples/temperature-convert.yaml — Celsius / Fahrenheit / Kelvin.
+#
+# Pick one canonical source cell. The other two are derived.
+#
+# Pattern: only one "source of truth" cell. The rest are formulas.
+
+id: temperature
+title: "Temperature"
+description: "One source, three units. C ↔ F ↔ K."
+version: 0.1.0
+cells:
+  - id: celsius
+    kind: value
+    value: 22
+    description: "Source of truth"
+
+  - id: fahrenheit
+    kind: formula
+    expr: "=(celsius * 9 / 5) + 32"
+  - id: kelvin
+    kind: formula
+    expr: "=celsius + 273.15"
+
+  - id: rankine
+    kind: formula
+    expr: "=(celsius + 273.15) * 9 / 5"
+    description: "For the engineers in the back"
+
+  - id: freezing.c
+    kind: value
+    value: 0
+  - id: freezing.f
+    kind: formula
+    expr: "=(freezing.c * 9 / 5) + 32"
+  - id: boiling.c
+    kind: value
+    value: 100
+  - id: boiling.f
+    kind: formula
+    expr: "=(boiling.c * 9 / 5) + 32"
+
+  - id: comfort
+    kind: formula
+    expr: "=celsius >= 18 && celsius <= 24 ? 'comfortable' : (celsius < 18 ? 'cold' : 'hot')"
+
+  - id: is_absolute_zero
+    kind: formula
+    expr: "=kelvin === 0"

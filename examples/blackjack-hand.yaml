@@ -1,0 +1,57 @@
+# examples/blackjack-hand.yaml — A blackjack hand with ace adjustment.
+#
+# Each card has a value (1-11 for ace, 10 for face cards, etc.). The
+# hand total is the sum, with aces counted as 1 OR 11 — whichever
+# gives the better total without busting.
+#
+# Pattern: a program cell does the smart ace adjustment; a formula
+# does the simple sum.
+
+id: blackjack
+title: "Blackjack hand"
+description: "Two-card hand. Aces are 1 or 11, whichever is better."
+version: 0.1.0
+cells:
+  - id: hand.card1
+    kind: value
+    value: 11
+    description: "Ace"
+  - id: hand.card2
+    kind: value
+    value: 7
+
+  - id: hand.simple_sum
+    kind: formula
+    expr: "=hand.card1 + hand.card2"
+
+  - id: hand.is_blackjack
+    kind: formula
+    expr: "=hand.simple_sum === 21"
+
+  - id: hand.is_bust
+    kind: formula
+    expr: "=hand.simple_sum > 21"
+
+  - id: hand.optimal_value
+    kind: program
+    code: |
+      const c1 = runtime.get("hand.card1").data;
+      const c2 = runtime.get("hand.card2").data;
+      const cards = [c1, c2];
+      const aces = cards.filter(c => c === 11).length;
+      let total = cards.reduce((a, b) => a + b, 0);
+      // If we bust and we have aces counted as 11, demote one ace to 1
+      while (total > 21 && aces > 0) {
+        total -= 10;
+        aces--;
+      }
+      return total;
+
+  - id: hand.status
+    kind: program
+    code: |
+      const value = runtime.get("hand.optimal_value").data;
+      if (value === 21) return "blackjack!";
+      if (value > 21) return "bust";
+      if (value >= 17) return "stand";
+      return "hit";

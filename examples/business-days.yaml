@@ -1,0 +1,60 @@
+# examples/business-days.yaml — Count business days between two dates.
+#
+# Counts weekdays (Mon-Fri) between two dates, exclusive of the
+# start. Excludes weekends. (Could be extended to skip holidays.)
+#
+# Pattern: program cell for date math, formula for percentage.
+
+id: bizdays
+title: "Business days"
+description: "How many weekdays between two dates? Useful for project planning."
+version: 0.1.0
+cells:
+  - id: start_date
+    kind: value
+    value: "2026-01-01"
+  - id: end_date
+    kind: value
+    value: "2026-02-01"
+
+  - id: business_days
+    kind: program
+    code: |
+      const start = new Date(runtime.get('start_date').data);
+      const end = new Date(runtime.get('end_date').data);
+      if (isNaN(start) || isNaN(end)) return 0;
+      let count = 0;
+      const cur = new Date(start);
+      while (cur < end) {
+        const day = cur.getDay();
+        if (day !== 0 && day !== 6) count++;
+        cur.setDate(cur.getDate() + 1);
+      }
+      return count;
+
+  - id: total_days
+    kind: program
+    code: |
+      const start = new Date(runtime.get('start_date').data);
+      const end = new Date(runtime.get('end_date').data);
+      return Math.floor((end - start) / (1000 * 60 * 60 * 24));
+
+  - id: weekend_days
+    kind: formula
+    expr: "=total_days - business_days"
+    description: "Implicit — every non-weekday is a weekend day"
+
+  - id: business_days_pct
+    kind: program
+    code: "const total = runtime.get('total_days').data; const bd = runtime.get('business_days').data; return total > 0 ? bd / total : 0;"
+    description: "About 5/7 ≈ 0.714 for a typical month"
+
+  - id: weeks
+    kind: formula
+    expr: "=business_days / 5"
+    description: "Approximate work weeks between the dates"
+
+  - id: sprint_count
+    kind: formula
+    expr: "=Math.floor(business_days / 10)"
+    description: "How many 2-week sprints fit"

@@ -1,0 +1,65 @@
+# examples/pomodoro-timer.yaml — A pomodoro session state.
+#
+# Set work_minutes, break_minutes, total_cycles. The state cell uses a
+# program to pick the current phase based on the cycle number. The
+# remaining_minutes cell derives how much time is left in the current
+# phase.
+#
+# Use it as a reference for any cyclic state machine: work → break → work.
+
+id: pomodoro
+title: "Pomodoro timer state"
+description: "Cyclic state machine: work minutes, break minutes, current phase, remaining time."
+version: 0.1.0
+cells:
+  - id: config.work_minutes
+    kind: value
+    value: 25
+  - id: config.break_minutes
+    kind: value
+    value: 5
+  - id: config.total_cycles
+    kind: value
+    value: 4
+
+  - id: state.cycle
+    kind: value
+    value: 1
+    description: "1-indexed current cycle (1 to total_cycles)"
+  - id: state.minutes_into_phase
+    kind: value
+    value: 0
+    description: "Minutes elapsed in the current phase"
+
+  - id: phase.is_work
+    kind: formula
+    expr: "=state.cycle % 2 == 1"
+    description: "Odd cycles are work, even cycles are break"
+
+  - id: phase.length
+    kind: formula
+    expr: "=phase.is_work ? config.work_minutes : config.break_minutes"
+
+  - id: phase.remaining
+    kind: formula
+    expr: "=phase.length - state.minutes_into_phase"
+    description: "Minutes left in the current phase"
+
+  - id: phase.name
+    kind: formula
+    expr: "=phase.is_work ? 'work' : 'break'"
+
+  - id: cycle.is_done
+    kind: formula
+    expr: "=state.cycle > config.total_cycles * 2"
+    description: "All cycles complete"
+
+  - id: stats.total_work_minutes
+    kind: formula
+    expr: "=config.work_minutes * config.total_cycles"
+  - id: stats.total_break_minutes
+    kind: formula
+    expr: "=config.break_minutes * (config.total_cycles - 1)"
+  - id: stats.total_session_minutes
+    kind: formula
+    expr: "=stats.total_work_minutes + stats.total_break_minutes"

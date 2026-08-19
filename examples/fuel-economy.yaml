@@ -1,0 +1,76 @@
+# examples/fuel-economy.yaml — Calculate fuel cost for a trip.
+#
+# Set distance, mpg, gas price. Cost, gallons used, and CO2 produced
+# are derived. The "cheaper than driving" comparison shows transit
+# alternatives.
+#
+# Pattern: per-trip computation, environmental impact derivations.
+
+id: trip
+title: "Fuel economy"
+description: "Distance, mpg, gas price. Cost, gallons, CO2, transit comparison."
+version: 0.1.0
+cells:
+  - id: distance_miles
+    kind: value
+    value: 350
+  - id: mpg
+    kind: value
+    value: 28
+  - id: gas_price
+    kind: value
+    value: 3.85
+  - id: passengers
+    kind: value
+    value: 2
+
+  - id: gallons
+    kind: formula
+    expr: "=distance_miles / mpg"
+    description: "Gallons of gas used"
+
+  - id: cost
+    kind: formula
+    expr: "=gallons * gas_price"
+    description: "Total fuel cost in dollars"
+
+  - id: cost_per_passenger
+    kind: formula
+    expr: "=passengers > 0 ? cost / passengers : cost"
+    description: "Split the cost among passengers"
+
+  - id: cost_per_mile
+    kind: formula
+    expr: "=cost / distance_miles"
+    description: "Rough operating cost per mile (fuel only)"
+
+  - id: co2_lbs
+    kind: formula
+    expr: "=gallons * 19.6"
+    description: "About 19.6 lbs of CO2 per gallon of gasoline burned"
+
+  - id: trees_needed
+    kind: formula
+    expr: "=co2_lbs / 48"
+    description: "Trees needed to absorb the CO2 in a year (~48 lbs/tree/year)"
+
+  - id: hours_at_60mph
+    kind: formula
+    expr: "=distance_miles / 60"
+
+  - id: hours_at_70mph
+    kind: formula
+    expr: "=distance_miles / 70"
+
+  - id: hours_at_80mph
+    kind: formula
+    expr: "=distance_miles / 80"
+
+  - id: time_diff_min
+    kind: program
+    code: "const s = runtime.get('hours_at_60mph').data; const f = runtime.get('hours_at_80mph').data; return Math.round((s - f) * 60);"
+    description: "Minutes saved going 80 vs 60"
+
+  - id: efficiency_grade
+    kind: program
+    code: "const mpg = runtime.get('mpg').data; if (mpg >= 50) return 'hybrid / electric'; if (mpg >= 35) return 'excellent'; if (mpg >= 25) return 'good'; if (mpg >= 18) return 'average'; return 'thirsty';"

@@ -1,0 +1,66 @@
+# examples/fibonacci.yaml — Generate the Fibonacci sequence.
+#
+# The "sequence" program cell returns the first n Fibonacci numbers.
+# The latest value and various stats are derived.
+#
+# Pattern: program cell generates a list; formulas operate on the list.
+
+id: fibonacci
+title: "Fibonacci"
+description: "First n Fibonacci numbers. Sum, last, ratio."
+version: 0.1.0
+cells:
+  - id: n
+    kind: value
+    value: 10
+    description: "How many terms to generate"
+
+  - id: sequence
+    kind: program
+    code: |
+      const n = Math.max(0, Math.floor(runtime.get('n').data || 0));
+      const out = [];
+      let a = 0, b = 1;
+      for (let i = 0; i < n; i++) {
+        out.push(a);
+        [a, b] = [b, a + b];
+      }
+      return out;
+
+  - id: last
+    kind: program
+    code: |
+      const seq = runtime.get('sequence').data || [];
+      return seq[seq.length - 1] || 0;
+
+  - id: sum
+    kind: program
+    code: "return (runtime.get('sequence').data || []).reduce((a, b) => a + b, 0);"
+
+  - id: average
+    kind: program
+    code: |
+      const seq = runtime.get('sequence').data || [];
+      if (seq.length === 0) return 0;
+      return runtime.get('sum').data / seq.length;
+
+  - id: ratio_to_prev
+    kind: program
+    code: |
+      const seq = runtime.get('sequence').data || [];
+      if (seq.length < 2) return 0;
+      // Last two terms' ratio — should approach the golden ratio (1.618...)
+      return seq[seq.length - 1] / seq[seq.length - 2];
+
+  - id: is_golden
+    kind: program
+    code: |
+      const r = runtime.get('ratio_to_prev').data;
+      return Math.abs(r - 1.6180339887) < 0.01;
+
+  - id: even_count
+    kind: program
+    code: "return (runtime.get('sequence').data || []).filter(x => x % 2 === 0).length;"
+  - id: odd_count
+    kind: program
+    code: "return (runtime.get('sequence').data || []).filter(x => x % 2 === 1).length;"

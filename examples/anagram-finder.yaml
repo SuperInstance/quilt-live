@@ -1,0 +1,68 @@
+# examples/anagram-finder.yaml — Are two words anagrams?
+#
+# Set two words. The program cell normalizes them (lowercase, sort
+# letters) and compares. "letter_diff" returns which letters each
+# has that the other doesn't.
+#
+# Pattern: a program cell transforms the inputs; a formula derives
+# a boolean from the transform result.
+
+id: anagram
+title: "Anagram finder"
+description: "Are two words anagrams? Returns letter diffs too."
+version: 0.1.0
+cells:
+  - id: word1
+    kind: value
+    value: "listen"
+  - id: word2
+    kind: value
+    value: "silent"
+
+  - id: w1.normalized
+    kind: program
+    code: "return (runtime.get('word1').data || '').toLowerCase().split('').sort().join('');"
+  - id: w2.normalized
+    kind: program
+    code: "return (runtime.get('word2').data || '').toLowerCase().split('').sort().join('');"
+
+  - id: are_anagrams
+    kind: program
+    code: |
+      const a = runtime.get('w1.normalized').data || '';
+      const b = runtime.get('w2.normalized').data || '';
+      return a === b && a.length > 0;
+
+  - id: same_length
+    kind: formula
+    expr: "=word1.length === word2.length"
+
+  - id: letter_diff
+    kind: program
+    code: |
+      const a = runtime.get('word1').data || '';
+      const b = runtime.get('word2').data || '';
+      const counts = {};
+      for (const c of a.toLowerCase()) counts[c] = (counts[c] || 0) + 1;
+      for (const c of b.toLowerCase()) counts[c] = (counts[c] || 0) - 1;
+      const diff = {};
+      for (const k in counts) {
+        if (counts[k] !== 0) diff[k] = counts[k];
+      }
+      return diff;
+
+  - id: shared_letters
+    kind: program
+    code: |
+      const a = new Set((runtime.get('word1').data || '').toLowerCase());
+      const b = new Set((runtime.get('word2').data || '').toLowerCase());
+      return [...a].filter(x => b.has(x)).sort();
+
+  - id: hint
+    kind: program
+    code: |
+      if (runtime.get('word1').data === '') return 'enter a word';
+      if (runtime.get('word2').data === '') return 'enter a word';
+      if (!runtime.get('same_length').data) return 'different lengths';
+      if (runtime.get('are_anagrams').data) return 'anagrams!';
+      return 'not anagrams';

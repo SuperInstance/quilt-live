@@ -1,0 +1,59 @@
+# examples/sleep-tracker.yaml — Track sleep hours and compute sleep debt.
+#
+# For each night, log the hours slept. The weekly average and sleep
+# debt (vs an 8-hour target) are derived.
+#
+# Pattern: simple time-series of value cells, formulas to aggregate.
+
+id: sleep
+title: "Sleep tracker"
+description: "Hours per night, weekly average, sleep debt."
+version: 0.1.0
+cells:
+  - id: target.hours
+    kind: value
+    value: 8
+    description: "Goal hours per night"
+
+  - id: night.mon
+    kind: value
+    value: 7
+  - id: night.tue
+    kind: value
+    value: 8
+  - id: night.wed
+    kind: value
+    value: 6.5
+  - id: night.thu
+    kind: value
+    value: 8
+  - id: night.fri
+    kind: value
+    value: 7.5
+  - id: night.sat
+    kind: value
+    value: 9
+  - id: night.sun
+    kind: value
+    value: 8.5
+
+  - id: week.total
+    kind: formula
+    expr: "=night.mon + night.tue + night.wed + night.thu + night.fri + night.sat + night.sun"
+  - id: week.average
+    kind: formula
+    expr: "=week.total / 7"
+  - id: week.debt
+    kind: formula
+    expr: "=(target.hours * 7) - week.total"
+    description: "Positive = you missed your goal by this many hours"
+  - id: week.surplus
+    kind: formula
+    expr: "=-week.debt"
+    description: "If you slept MORE than your goal"
+  - id: week.met_goal
+    kind: formula
+    expr: "=week.debt <= 0"
+  - id: week.status
+    kind: formula
+    expr: "=week.debt > 7 ? 'critical' : (week.debt > 0 ? 'behind' : 'on track')"

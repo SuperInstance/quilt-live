@@ -1,0 +1,49 @@
+# examples/tip-calculator.yaml — Calculate tip and split a bill.
+#
+# Set the bill, the tip percentage, and the number of people. Get the
+# tip, total, and per-person cost.
+#
+# Pattern: chained formulas. Each step depends on the previous.
+
+id: tip
+title: "Tip calculator"
+description: "Bill + tip + split. Change any input, see the result instantly."
+version: 0.1.0
+cells:
+  - id: bill
+    kind: value
+    value: 84.50
+  - id: tip_pct
+    kind: value
+    value: 18
+  - id: people
+    kind: value
+    value: 3
+
+  - id: tip_amount
+    kind: formula
+    expr: "=bill * (tip_pct / 100)"
+
+  - id: total
+    kind: formula
+    expr: "=bill + tip_amount"
+
+  - id: per_person
+    kind: formula
+    expr: "=total / people"
+
+  - id: per_person_tip
+    kind: formula
+    expr: "=tip_amount / people"
+
+  - id: per_person_base
+    kind: formula
+    expr: "=bill / people"
+
+  - id: is_generous
+    kind: formula
+    expr: "=tip_pct >= 20"
+
+  - id: rating
+    kind: formula
+    expr: "=tip_pct >= 25 ? 'excellent' : (tip_pct >= 18 ? 'good' : (tip_pct >= 15 ? 'standard' : 'low'))"

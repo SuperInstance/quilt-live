@@ -1,0 +1,86 @@
+# examples/semver-compare.yaml — Compare two semver versions.
+#
+# Set two version strings (e.g. "1.2.3" and "1.2.4"). The program
+# cell parses them and returns: is_a_newer, is_b_newer, is_equal.
+#
+# Pattern: program cell for parsing logic, formulas for derived status.
+
+id: semver
+title: "Semver compare"
+description: "Compare two semver versions. Which is newer?"
+version: 0.1.0
+cells:
+  - id: a
+    kind: value
+    value: "1.2.3"
+  - id: b
+    kind: value
+    value: "1.3.0"
+
+  - id: parsed
+    kind: program
+    code: |
+      function parse(s) {
+        const m = (s || '').match(/^(\d+)\.(\d+)\.(\d+)(?:-(.+))?(?:\+(.+))?$/);
+        if (!m) return null;
+        return {
+          major: +m[1],
+          minor: +m[2],
+          patch: +m[3],
+          pre: m[4] || '',
+          build: m[5] || '',
+        };
+      }
+      return { a: parse(runtime.get('a').data), b: parse(runtime.get('b').data) };
+
+  - id: a.major
+    kind: program
+    code: "return (runtime.get('parsed').data || {}).a?.major;"
+  - id: a.minor
+    kind: program
+    code: "return (runtime.get('parsed').data || {}).a?.minor;"
+  - id: a.patch
+    kind: program
+    code: "return (runtime.get('parsed').data || {}).a?.patch;"
+
+  - id: b.major
+    kind: program
+    code: "return (runtime.get('parsed').data || {}).b?.major;"
+  - id: b.minor
+    kind: program
+    code: "return (runtime.get('parsed').data || {}).b?.minor;"
+  - id: b.patch
+    kind: program
+    code: "return (runtime.get('parsed').data || {}).b?.patch;"
+
+  - id: comparison
+    kind: program
+    code: |
+      const p = runtime.get('parsed').data;
+      if (!p || !p.a || !p.b) return 'invalid';
+      const a = p.a, b = p.b;
+      if (a.major !== b.major) return a.major > b.major ? 'a > b' : 'a < b';
+      if (a.minor !== b.minor) return a.minor > b.minor ? 'a > b' : 'a < b';
+      if (a.patch !== b.patch) return a.patch > b.patch ? 'a > b' : 'a < b';
+      return 'a == b';
+
+  - id: is_major_change
+    kind: program
+    code: |
+      const p = runtime.get('parsed').data;
+      if (!p || !p.a || !p.b) return false;
+      return p.a.major !== p.b.major;
+
+  - id: is_minor_change
+    kind: program
+    code: |
+      const p = runtime.get('parsed').data;
+      if (!p || !p.a || !p.b) return false;
+      return p.a.major === p.b.major && p.a.minor !== p.b.minor;
+
+  - id: is_patch_change
+    kind: program
+    code: |
+      const p = runtime.get('parsed').data;
+      if (!p || !p.a || !p.b) return false;
+      return p.a.major === p.b.major && p.a.minor === p.b.minor && p.a.patch !== p.b.patch;

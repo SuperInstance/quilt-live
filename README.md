@@ -24,6 +24,8 @@
 
 **One file. Browser-native. State saveable as a cookie or a downloadable .html you can email, commit, or run offline forever.**
 
+**54 ready-to-load examples** in [`examples/`](examples/) — covering productivity, finance, fitness, music, photography, education, automotive, networking, communication, science, security, geography, real estate, travel, gaming, dev tools, time, and showcase patterns. Browse the full list in [EXAMPLES.md](EXAMPLES.md). The [`docs/patterns.md`](docs/patterns.md) catalog shows the reusable shapes.
+
 | Spec   | Value                                                    |
 | ------ | -------------------------------------------------------- |
 | Size   | ~65 KB single HTML file (engine + UI + 5 examples)        |

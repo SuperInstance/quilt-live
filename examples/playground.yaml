@@ -1,0 +1,44 @@
+# examples/playground.yaml — A blank canvas for you to experiment.
+#
+# This is a starter sheet with no logic. Add cells, write formulas,
+# and watch them react. Use this as a starting point when you want
+# to try something without affecting your main work.
+#
+# Quick reference:
+#   - value:    a static value
+#   - formula:  a JS expression
+#   - program:  a JS function with `runtime` in scope
+#   - sensor:   a named input source
+#   - api:      a fetch from a URL
+#   - listener: fires on changes
+#   - router:   caller-aware dispatch
+#   - io:       an outbound port
+#
+# In a formula, you can use:
+#   a, b, c       other cells (auto-detected)
+#   abs, min, max, clamp  helper functions
+#   caller.row, caller.column  the calling context (for router cells)
+#   Math, Date, JSON, Array, Object  the standard JS library
+#
+# In a program cell, you also have `runtime`:
+#   runtime.get(id)        read a cell
+#   runtime.set(id, value) write a cell (async)
+#   runtime.call(id, input)  read a cell with input
+#   runtime.list()         list all cell ids
+#
+# Save with the 💾 button (cookie) or ⬇ Download (whole app with state).
+
+id: playground
+title: "Playground"
+description: "Blank canvas. Add your own cells."
+version: 0.1.0
+cells:
+  # Delete these and start fresh, or modify them.
+  - id: hello
+    kind: value
+    value: "Hello, world!"
+
+  - id: shouted
+    kind: formula
+    expr: "=hello.toUpperCase() + '!'"
+    description: "Try changing 'hello' to see this update."

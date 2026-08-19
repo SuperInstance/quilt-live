@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.2.0
+
+**54 ready-to-load examples** spanning 8+ domains. New categories:
+fitness, music, photography, education, automotive, networking,
+communication, science, security, geography, real estate, travel.
+
+Plus:
+- New `docs/patterns.md` — 20 reusable Quilt patterns with code snippets.
+- New `kitchen-sink.yaml` — every cell kind in one sheet.
+- New `tutorial.yaml` — a 60-second guided tour.
+- New `playground.yaml` — a blank canvas.
+- Engine: fixed formula rewrite to use a placeholder pass, so cell
+  ids containing dot-segments (e.g. `netflix.monthly`) no longer
+  collide.
+- Engine: program cells now auto-detect dependencies from
+  `runtime.get("id")` / `runtime.set("id", ...)` / `runtime.call("id", ...)`
+  calls, and pre-evaluate their dependencies before running.
+- Parser: fixed a bug that dropped cells when a multi-line block
+  scalar was followed immediately by another cell.
+- `test/examples.test.js` — runs all 54 examples through the engine
+  and verifies they parse + evaluate without errors (browser-only
+  errors like missing `fetch` are flagged as expected).
+
 ## v0.1.0 (initial release)
 
 Quilt Live — a portable, reactive data OS in one HTML file.

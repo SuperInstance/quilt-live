@@ -1,0 +1,149 @@
+# examples/morse-code.yaml — Encode / decode Morse code.
+#
+# A lookup table for the alphabet. The encode program takes plain text
+# and returns the Morse representation. The decode program takes
+# Morse and returns the text. Case-insensitive.
+#
+# Pattern: lookup table as value cells, transformation via program.
+
+id: morse
+title: "Morse code"
+description: "Encode and decode text to/from Morse code."
+version: 0.1.0
+cells:
+  - id: input.text
+    kind: value
+    value: "hello world"
+
+  - id: a
+    kind: value
+    value: ".-"
+  - id: b
+    kind: value
+    value: "-..."
+  - id: c
+    kind: value
+    value: "-.-."
+  - id: d
+    kind: value
+    value: "-.."
+  - id: e
+    kind: value
+    value: "."
+  - id: f
+    kind: value
+    value: "..-."
+  - id: g
+    kind: value
+    value: "--."
+  - id: h
+    kind: value
+    value: "...."
+  - id: i
+    kind: value
+    value: ".."
+  - id: j
+    kind: value
+    value: ".---"
+  - id: k
+    kind: value
+    value: "-.-"
+  - id: l
+    kind: value
+    value: ".-.."
+  - id: m
+    kind: value
+    value: "--"
+  - id: n
+    kind: value
+    value: "-."
+  - id: o
+    kind: value
+    value: "---"
+  - id: p
+    kind: value
+    value: ".--."
+  - id: q
+    kind: value
+    value: "--.-"
+  - id: r
+    kind: value
+    value: ".-."
+  - id: s
+    kind: value
+    value: "..."
+  - id: t
+    kind: value
+    value: "-"
+  - id: u
+    kind: value
+    value: "..-"
+  - id: v
+    kind: value
+    value: "...-"
+  - id: w
+    kind: value
+    value: ".--"
+  - id: x
+    kind: value
+    value: "-..-"
+  - id: y
+    kind: value
+    value: "-.--"
+  - id: z
+    kind: value
+    value: "--.."
+
+  - id: space.gap
+    kind: value
+    value: "   "
+    description: "Three spaces between words in standard Morse"
+
+  - id: encode
+    kind: program
+    code: |
+      const text = (runtime.get('input.text').data || '').toLowerCase();
+      const out = [];
+      for (const ch of text) {
+        if (ch === ' ') { out.push('/'); continue; }
+        const code = runtime.get(ch).data;
+        if (code) out.push(code);
+        else out.push('?');
+      }
+      return out.join(' ');
+
+  - id: input.morse
+    kind: value
+    value: ".... . .-.. .-.. --- / .-- --- .-. .-.. -.."
+    description: "The same 'hello world' in Morse"
+
+  - id: decode
+    kind: program
+    code: |
+      const morse = (runtime.get('input.morse').data || '').trim();
+      const out = [];
+      for (const word of morse.split('   ')) {
+        for (const code of word.trim().split(' ')) {
+          if (code === '/' || code === '') { out.push(' '); continue; }
+          // Find the letter whose Morse value matches
+          const letters = 'abcdefghijklmnopqrstuvwxyz'.split('');
+          let found = null;
+          for (const ch of letters) {
+            if (runtime.get(ch).data === code) { found = ch; break; }
+          }
+          out.push(found || '?');
+        }
+        out.push(' ');
+      }
+      return out.join('').trim();
+
+  - id: is_valid_morse
+    kind: program
+    code: |
+      const morse = (runtime.get('input.morse').data || '').trim();
+      const tokens = morse.split(/[\s\/]+/);
+      for (const t of tokens) {
+        if (t === '') continue;
+        if (!/^[.\-]+$/.test(t)) return false;
+      }
+      return true;

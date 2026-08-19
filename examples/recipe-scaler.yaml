@@ -1,0 +1,60 @@
+# examples/recipe-scaler.yaml — Scale a recipe up or down.
+#
+# Set the original servings and the target servings. The scale factor
+# is derived. Each ingredient's amount is multiplied by the scale
+# factor. The total ingredient count and weight are aggregated.
+#
+# Pattern: one scale factor, applied across many inputs.
+
+id: recipe
+title: "Recipe scaler"
+description: "Original recipe → target servings. Each ingredient auto-scales."
+version: 0.1.0
+cells:
+  - id: original_servings
+    kind: value
+    value: 4
+  - id: target_servings
+    kind: value
+    value: 7
+  - id: scale_factor
+    kind: formula
+    expr: "=target_servings / original_servings"
+
+  - id: flour.original
+    kind: value
+    value: 2
+    description: "cups"
+  - id: flour.scaled
+    kind: formula
+    expr: "=flour.original * scale_factor"
+
+  - id: sugar.original
+    kind: value
+    value: 0.5
+  - id: sugar.scaled
+    kind: formula
+    expr: "=sugar.original * scale_factor"
+
+  - id: butter.original
+    kind: value
+    value: 0.25
+  - id: butter.scaled
+    kind: formula
+    expr: "=butter.original * scale_factor"
+
+  - id: eggs.original
+    kind: value
+    value: 2
+  - id: eggs.scaled
+    kind: formula
+    expr: "=eggs.original * scale_factor"
+    description: "You'll need to round this for whole eggs"
+
+  - id: total.original
+    kind: formula
+    expr: "=flour.original + sugar.original + butter.original"
+    description: "Original total in cups (eggs counted separately)"
+  - id: total.scaled
+    kind: formula
+    expr: "=flour.scaled + sugar.scaled + butter.scaled"

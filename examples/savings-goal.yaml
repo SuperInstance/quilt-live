@@ -1,0 +1,49 @@
+# examples/savings-goal.yaml — Track progress toward a savings goal.
+#
+# Set the target amount and your current saved amount. Get the percent
+# saved, amount remaining, and an estimate of months to completion
+# based on your monthly contribution.
+#
+# Pattern: percent calculations + simple forecasting.
+
+id: savings
+title: "Savings goal"
+description: "How close are you? How many months to go?"
+version: 0.1.0
+cells:
+  - id: target
+    kind: value
+    value: 10000
+  - id: saved
+    kind: value
+    value: 4250
+  - id: monthly_contribution
+    kind: value
+    value: 350
+
+  - id: remaining
+    kind: formula
+    expr: "=target - saved"
+  - id: percent
+    kind: formula
+    expr: "=saved / target"
+  - id: months_to_goal
+    kind: formula
+    expr: "=remaining / monthly_contribution"
+  - id: years_to_goal
+    kind: formula
+    expr: "=months_to_goal / 12"
+
+  - id: eta
+    kind: program
+    code: |
+      const months = runtime.get('months_to_goal').data;
+      if (months === Infinity) return 'never';
+      if (months < 0) return 'goal already met!';
+      const d = new Date();
+      d.setMonth(d.getMonth() + Math.ceil(months));
+      return d.toISOString().slice(0, 10);
+
+  - id: status
+    kind: formula
+    expr: "=percent >= 1 ? 'done' : (percent > 0.5 ? 'over halfway' : (percent > 0.1 ? 'started' : 'barely begun'))"

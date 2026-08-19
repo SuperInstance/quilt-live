@@ -1,0 +1,113 @@
+# examples/calorie-tracker.yaml — Daily calorie and macro tracker.
+#
+# Set calories, protein, carbs, fat for each meal. Totals are derived.
+# The macro split (percent of calories from each macro) is computed.
+# Targets are configurable; status is over/under.
+#
+# Pattern: per-meal data, per-macro aggregation, percent-of-total derivations.
+
+id: calories
+title: "Calorie tracker"
+description: "Meals, macros, totals, percent split, target comparison."
+version: 0.1.0
+cells:
+  - id: target.calories
+    kind: value
+    value: 2200
+  - id: target.protein
+    kind: value
+    value: 150
+  - id: target.carbs
+    kind: value
+    value: 220
+  - id: target.fat
+    kind: value
+    value: 70
+
+  - id: meal.breakfast.calories
+    kind: value
+    value: 450
+  - id: meal.breakfast.protein
+    kind: value
+    value: 25
+  - id: meal.breakfast.carbs
+    kind: value
+    value: 60
+  - id: meal.breakfast.fat
+    kind: value
+    value: 12
+
+  - id: meal.lunch.calories
+    kind: value
+    value: 650
+  - id: meal.lunch.protein
+    kind: value
+    value: 40
+  - id: meal.lunch.carbs
+    kind: value
+    value: 75
+  - id: meal.lunch.fat
+    kind: value
+    value: 20
+
+  - id: meal.dinner.calories
+    kind: value
+    value: 800
+  - id: meal.dinner.protein
+    kind: value
+    value: 55
+  - id: meal.dinner.carbs
+    kind: value
+    value: 80
+  - id: meal.dinner.fat
+    kind: value
+    value: 28
+
+  - id: meal.snacks.calories
+    kind: value
+    value: 250
+  - id: meal.snacks.protein
+    kind: value
+    value: 10
+  - id: meal.snacks.carbs
+    kind: value
+    value: 30
+  - id: meal.snacks.fat
+    kind: value
+    value: 8
+
+  - id: total.calories
+    kind: formula
+    expr: "=meal.breakfast.calories + meal.lunch.calories + meal.dinner.calories + meal.snacks.calories"
+  - id: total.protein
+    kind: formula
+    expr: "=meal.breakfast.protein + meal.lunch.protein + meal.dinner.protein + meal.snacks.protein"
+  - id: total.carbs
+    kind: formula
+    expr: "=meal.breakfast.carbs + meal.lunch.carbs + meal.dinner.carbs + meal.snacks.carbs"
+  - id: total.fat
+    kind: formula
+    expr: "=meal.breakfast.fat + meal.lunch.fat + meal.dinner.fat + meal.snacks.fat"
+
+  - id: pct.protein
+    kind: formula
+    expr: "=total.calories > 0 ? (total.protein * 4) / total.calories : 0"
+    description: "Protein is 4 cal/gram"
+  - id: pct.carbs
+    kind: formula
+    expr: "=total.calories > 0 ? (total.carbs * 4) / total.calories : 0"
+    description: "Carbs are 4 cal/gram"
+  - id: pct.fat
+    kind: formula
+    expr: "=total.calories > 0 ? (total.fat * 9) / total.calories : 0"
+    description: "Fat is 9 cal/gram"
+
+  - id: remaining.calories
+    kind: formula
+    expr: "=target.calories - total.calories"
+  - id: over_target
+    kind: formula
+    expr: "=total.calories > target.calories"
+  - id: status
+    kind: formula
+    expr: "=total.calories > target.calories * 1.1 ? 'over' : (total.calories < target.calories * 0.8 ? 'under' : 'on target')"

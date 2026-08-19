@@ -16,30 +16,31 @@ cells:
 
   - id: api.user
     kind: api
-    endpoint: "https://api.github.com/users/{config.username}"
+    endpoint: "https://api.github.com/users/SuperInstance"
     method: GET
     description: "Public user profile"
 
   - id: api.repos
     kind: api
-    endpoint: "https://api.github.com/users/{config.username}/repos"
+    endpoint: "https://api.github.com/users/SuperInstance/repos"
     method: GET
     description: "List of public repos"
 
   - id: stats.public_repos
-    kind: formula
-    expr: "=api.user.status == 200 ? api.user.body.public_repos : 0"
+    kind: program
+    code: "const u = runtime.get('api.user').data; return u && u.status === 200 ? u.body.public_repos : 0;"
     description: "Count of public repos"
 
   - id: stats.followers
-    kind: formula
-    expr: "=api.user.status == 200 ? api.user.body.followers : 0"
+    kind: program
+    code: "const u = runtime.get('api.user').data; return u && u.status === 200 ? u.body.followers : 0;"
 
   - id: stats.first_repo
     kind: program
     code: |
-      if (api.repos.status !== 200) return { error: "no repos" };
-      const repos = api.repos.body || [];
+      const r = runtime.get('api.repos').data;
+      if (!r || r.status !== 200) return { error: 'no repos' };
+      const repos = r.body || [];
       if (repos.length === 0) return null;
       const sorted = repos.slice().sort((a, b) =>
         new Date(a.created_at) - new Date(b.created_at));

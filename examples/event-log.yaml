@@ -1,0 +1,51 @@
+# examples/event-log.yaml — A reactive log of recent changes.
+#
+# As you change any tracked value, the event log gets a new entry
+# with a timestamp. The log size and the most recent event are
+# derived.
+#
+# Pattern: a listener cell reacts to changes; the log is a value
+# cell that the listener appends to.
+
+id: event-log
+title: "Event log"
+description: "A reactive log of value changes. Listen to anything."
+version: 0.1.0
+cells:
+  - id: counter
+    kind: value
+    value: 0
+    description: "Change this — log entries will appear"
+
+  - id: log.entries
+    kind: value
+    value: []
+    description: "Array of {at, message} entries"
+
+  - id: log.record
+    kind: program
+    code: |
+      const c = runtime.get("counter").data || 0;
+      const log = (runtime.get("log.entries").data || []).slice();
+      log.push({ at: new Date().toISOString(), message: "counter = " + c });
+      // Keep only the last 20 entries.
+      if (log.length > 20) log.shift();
+      await runtime.set("log.entries", log);
+      return log;
+
+  - id: log.size
+    kind: program
+    code: "return (runtime.get('log.entries').data || []).length;"
+  - id: log.latest
+    kind: program
+    code: "const l = runtime.get('log.entries').data || []; return l[l.length - 1] || null;"
+  - id: log.first
+    kind: program
+    code: "const l = runtime.get('log.entries').data || []; return l[0] || null;"
+
+  - id: is_empty
+    kind: formula
+    expr: "=log.size === 0"
+  - id: is_full
+    kind: formula
+    expr: "=log.size >= 20"

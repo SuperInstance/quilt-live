@@ -1,0 +1,67 @@
+# examples/plant-watering.yaml — Plant watering tracker.
+#
+# For each plant, set the days since it was last watered and the
+# recommended interval. The "needs water" boolean is derived, plus
+# an urgency level for the UI.
+#
+# Pattern: boolean derivations + categorical status from thresholds.
+
+id: plants
+title: "Plant watering"
+description: "Days since last water, recommended interval, urgency."
+version: 0.1.0
+cells:
+  - id: fern.days_since
+    kind: value
+    value: 2
+  - id: fern.interval
+    kind: value
+    value: 3
+  - id: fern.due_in
+    kind: formula
+    expr: "=fern.interval - fern.days_since"
+  - id: fern.needs_water
+    kind: formula
+    expr: "=fern.days_since >= fern.interval"
+  - id: fern.urgency
+    kind: formula
+    expr: "=fern.days_since > fern.interval * 2 ? 'critical' : (fern.needs_water ? 'due' : 'ok')"
+
+  - id: pothos.days_since
+    kind: value
+    value: 7
+  - id: pothos.interval
+    kind: value
+    value: 7
+  - id: pothos.due_in
+    kind: formula
+    expr: "=pothos.interval - pothos.days_since"
+  - id: pothos.needs_water
+    kind: formula
+    expr: "=pothos.days_since >= pothos.interval"
+  - id: pothos.urgency
+    kind: formula
+    expr: "=pothos.days_since > pothos.interval * 2 ? 'critical' : (pothos.needs_water ? 'due' : 'ok')"
+
+  - id: succulent.days_since
+    kind: value
+    value: 14
+  - id: succulent.interval
+    kind: value
+    value: 21
+  - id: succulent.due_in
+    kind: formula
+    expr: "=succulent.interval - succulent.days_since"
+  - id: succulent.needs_water
+    kind: formula
+    expr: "=succulent.days_since >= succulent.interval"
+  - id: succulent.urgency
+    kind: formula
+    expr: "=succulent.days_since > succulent.interval * 2 ? 'critical' : (succulent.needs_water ? 'due' : 'ok')"
+
+  - id: count.due
+    kind: formula
+    expr: "=(fern.needs_water ? 1 : 0) + (pothos.needs_water ? 1 : 0) + (succulent.needs_water ? 1 : 0)"
+  - id: count.critical
+    kind: formula
+    expr: "=(fern.urgency == 'critical' ? 1 : 0) + (pothos.urgency == 'critical' ? 1 : 0) + (succulent.urgency == 'critical' ? 1 : 0)"

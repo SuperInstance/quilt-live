@@ -1,0 +1,81 @@
+# examples/word-game.yaml — A Wordle-like game state.
+#
+# A secret 5-letter word. The user has a guess. The program cell
+# returns a feedback string: G (green) for right place, Y (yellow)
+# for wrong place, _ (gray) for not in the word.
+#
+# Pattern: a program cell does the actual scoring; derived cells
+# count greens/yellows/grays.
+
+id: wordle
+title: "Word game (Wordle-like)"
+description: "Guess the 5-letter word. G = right place, Y = wrong place, _ = not in word."
+version: 0.1.0
+cells:
+  - id: secret
+    kind: value
+    value: "QUILT"
+  - id: guess
+    kind: value
+    value: "QUILT"
+
+  - id: secret.length
+    kind: formula
+    expr: "=secret.length"
+  - id: guess.length
+    kind: formula
+    expr: "=guess.length"
+  - id: exact_match
+    kind: formula
+    expr: "=secret === guess"
+
+  - id: feedback
+    kind: program
+    code: |
+      const s = (runtime.get('secret').data || '').toUpperCase();
+      const g = (runtime.get('guess').data || '').toUpperCase();
+      if (s.length !== g.length) return 'length mismatch';
+      const out = [];
+      const used = {};
+      // Greens first
+      for (let i = 0; i < s.length; i++) {
+        if (s[i] === g[i]) { out.push('G'); used[i] = true; }
+        else out.push('_');
+      }
+      // Yellows: letter in word but in a different position
+      for (let i = 0; i < g.length; i++) {
+        if (out[i] === 'G') continue;
+        for (let j = 0; j < s.length; j++) {
+          if (!used[j] && s[j] === g[i]) {
+            out[i] = 'Y';
+            used[j] = true;
+            break;
+          }
+        }
+      }
+      return out.join('');
+
+  - id: score.green
+    kind: program
+    code: "return (runtime.get('feedback').data || '').split('').filter(c => c === 'G').length;"
+  - id: score.yellow
+    kind: program
+    code: "return (runtime.get('feedback').data || '').split('').filter(c => c === 'Y').length;"
+  - id: score.gray
+    kind: program
+    code: "return (runtime.get('feedback').data || '').split('').filter(c => c === '_').length;"
+  - id: score.total
+    kind: program
+    code: "return (runtime.get('feedback').data || '').length;"
+
+  - id: is_winner
+    kind: program
+    code: "return (runtime.get('score.green').data || 0) === (runtime.get('secret.length').data || 0);"
+
+  - id: hint.letter_count
+    kind: program
+    code: |
+      const s = (runtime.get('secret').data || '').toUpperCase();
+      const counts = {};
+      for (const c of s) counts[c] = (counts[c] || 0) + 1;
+      return counts;

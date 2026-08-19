@@ -1,0 +1,56 @@
+# examples/compound-interest.yaml — Future value with compound interest.
+#
+# Set principal, annual rate, years, and compounding frequency. The
+# future value and total interest are derived.
+#
+# Pattern: a power formula with derived intermediate.
+
+id: compound
+title: "Compound interest"
+description: "Principal grows over time. See how compounding frequency matters."
+version: 0.1.0
+cells:
+  - id: principal
+    kind: value
+    value: 10000
+  - id: annual_rate_pct
+    kind: value
+    value: 7
+  - id: years
+    kind: value
+    value: 20
+  - id: compounds_per_year
+    kind: value
+    value: 12
+    description: "1 = annually, 4 = quarterly, 12 = monthly, 365 = daily"
+
+  - id: r
+    kind: formula
+    expr: "=annual_rate_pct / 100"
+  - id: n
+    kind: formula
+    expr: "=compounds_per_year"
+  - id: t
+    kind: formula
+    expr: "=years"
+
+  - id: future_value
+    kind: formula
+    expr: "=principal * (1 + r / n) ** (n * t)"
+
+  - id: total_interest
+    kind: formula
+    expr: "=future_value - principal"
+  - id: interest_pct_of_final
+    kind: formula
+    expr: "=total_interest / future_value"
+
+  - id: doubling_time_years
+    kind: formula
+    expr: "=Math.log(2) / Math.log(1 + r)"
+    description: "How long until the principal doubles (continuous approx)"
+
+  - id: fv_doubling
+    kind: formula
+    expr: "=principal * 2"
+    description: "What doubling_time_years produces"

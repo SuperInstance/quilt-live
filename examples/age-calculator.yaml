@@ -1,0 +1,72 @@
+# examples/age-calculator.yaml — How old are you, in various units?
+#
+# Set your birth year, month, day. Get age in years, months, days,
+# hours, and minutes. Plus days until your next birthday.
+#
+# Pattern: date arithmetic via program cells (formulas can't reach
+# the date library).
+
+id: age
+title: "Age calculator"
+description: "Your age, in years / days / hours / minutes. Plus countdown to next birthday."
+version: 0.1.0
+cells:
+  - id: birth.year
+    kind: value
+    value: 1990
+  - id: birth.month
+    kind: value
+    value: 5
+    description: "1-12"
+  - id: birth.day
+    kind: value
+    value: 15
+
+  - id: today
+    kind: program
+    code: "return new Date().toISOString().slice(0, 10);"
+
+  - id: birthdate_iso
+    kind: program
+    code: "const d = new Date(runtime.get('birth.year').data, runtime.get('birth.month').data - 1, runtime.get('birth.day').data); return d.toISOString().slice(0, 10);"
+
+  - id: age.days
+    kind: program
+    code: |
+      const birth = new Date(runtime.get('birth.year').data, runtime.get('birth.month').data - 1, runtime.get('birth.day').data);
+      const now = new Date();
+      return Math.floor((now - birth) / (1000 * 60 * 60 * 24));
+
+  - id: age.hours
+    kind: program
+    code: "return runtime.get('age.days').data * 24;"
+
+  - id: age.minutes
+    kind: program
+    code: "return runtime.get('age.hours').data * 60;"
+
+  - id: age.weeks
+    kind: formula
+    expr: "=age.days / 7"
+
+  - id: next_birthday.days_away
+    kind: program
+    code: |
+      const now = new Date();
+      const bday = new Date(runtime.get('birth.year').data, runtime.get('birth.month').data - 1, runtime.get('birth.day').data);
+      const next = new Date(now.getFullYear(), bday.getMonth(), bday.getDate());
+      if (next < now) next.setFullYear(now.getFullYear() + 1);
+      return Math.ceil((next - now) / (1000 * 60 * 60 * 24));
+
+  - id: next_birthday.is_today
+    kind: program
+    code: "return runtime.get('next_birthday.days_away').data === 0;"
+
+  - id: is_milestone_30
+    kind: program
+    code: "return Math.floor(runtime.get('age.days').data / 365.25) >= 30;"
+
+  - id: heartbeats
+    kind: formula
+    expr: "=age.minutes * 72"
+    description: "Roughly 72 bpm average. Fun fact, not medical advice."

@@ -1,0 +1,109 @@
+# examples/tutorial.yaml — A guided tour of Quilt in 8 cells.
+#
+# Each cell demonstrates one concept. Read the description on each
+# cell, change the value, and watch the derived cells react. This
+# is the "hello, world" of Quilt — about 60 seconds to walk through.
+#
+# Step 1: change `step1.value` to any number.
+# Step 2: `step2.doubled` and `step2.tripled` will react.
+# Step 3: notice the formula cells automatically recompute.
+# Step 4: try the program cell — it reads step3 and squares it.
+# Step 5: try the listener — it fires when step3 crosses 100.
+# Step 6: try the router — call it from different contexts.
+# Step 7: try the sensor — it has a default value.
+# Step 8: try the api — it fetches (network required).
+
+id: tutorial
+title: "Tutorial — 8 cells, 8 concepts"
+description: "A guided walkthrough of the cell kinds. About 60 seconds."
+version: 0.1.0
+cells:
+
+  # ---- Step 1: a value cell ----
+  - id: step1.value
+    kind: value
+    value: 7
+    description: "A static value. Try changing it."
+
+  # ---- Step 2: formula cells that depend on it ----
+  - id: step2.doubled
+    kind: formula
+    expr: "=step1.value * 2"
+    description: "Auto-detected dep on step1.value. Recomputes when it changes."
+
+  - id: step2.tripled
+    kind: formula
+    expr: "=step1.value * 3"
+    description: "Another formula, same dep."
+
+  - id: step2.is_positive
+    kind: formula
+    expr: "=step1.value > 0"
+    description: "A boolean formula."
+
+  # ---- Step 3: a program cell that uses runtime ----
+  - id: step3.squared
+    kind: program
+    code: "const v = runtime.get('step1.value').data || 0; return v * v;"
+    description: "Program cell — runs JS. Reads another cell via runtime.get()."
+
+  - id: step3.doubled_then_squared
+    kind: program
+    code: "const v = runtime.get('step2.doubled').data || 0; return v * v;"
+    description: "Reads the formula cell, not the value. Cells compose."
+
+  # ---- Step 4: a listener that fires on change ----
+  - id: step4.big_alert
+    kind: listener
+    watch: step1.value
+    condition: "step1.value > 100"
+    action: "console.log('step1.value crossed 100!')"
+    description: "Fires when step1.value crosses 100. Try setting it to 200."
+
+  # ---- Step 5: a router that picks by caller context ----
+  - id: step5.greet
+    kind: router
+    rules:
+      - when: "caller.row == 'morning'"
+        route: { value: "Good morning" }
+      - when: "caller.row == 'evening'"
+        route: { value: "Good evening" }
+      - when: "true"
+        route: { value: "Hello" }
+    description: "Caller-context-aware. Returns a different greeting by row."
+
+  - id: step5.context_demo
+    kind: program
+    code: "const morning = await runtime.call('step5.greet', null, { row: 'morning' }); const evening = await runtime.call('step5.greet', null, { row: 'evening' }); return { morning: morning.data, evening: evening.data };"
+    description: "Calls the router with two different contexts."
+
+  # ---- Step 6: a sensor cell ----
+  - id: step6.input
+    kind: sensor
+    source: simulated
+    default: 42
+    description: "A named input source. The default is its initial value."
+
+  - id: step6.doubled
+    kind: formula
+    expr: "=step6.input * 2"
+    description: "Formula cells can read sensor cells just like value cells."
+
+  # ---- Step 7: a cell count summary ----
+  - id: summary.cell_count
+    kind: program
+    code: "return runtime.list().length;"
+
+  - id: summary.has_tutorial_id
+    kind: program
+    code: "return runtime.list().includes('tutorial');"
+
+  # ---- Step 8: a derived roll-up ----
+  - id: summary.completed
+    kind: formula
+    expr: "=step1.value + step2.doubled + step3.squared"
+    description: "The 'completion score' of the tutorial."
+
+  - id: summary.message
+    kind: formula
+    expr: "=summary.completed > 200 ? 'power user' : (summary.completed > 50 ? 'getting there' : 'keep going')"

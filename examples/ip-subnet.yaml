@@ -1,0 +1,77 @@
+# examples/ip-subnet.yaml — IPv4 subnet calculator.
+#
+# Set an IPv4 address and a CIDR prefix. The network address, broadcast
+# address, usable host range, and total host count are derived.
+#
+# Pattern: bitwise math via a program cell, derived per-component.
+
+id: subnet
+title: "IPv4 subnet"
+description: "CIDR notation → network, broadcast, range, host count."
+version: 0.1.0
+cells:
+  - id: address
+    kind: value
+    value: "192.168.1.10"
+  - id: cidr
+    kind: value
+    value: 24
+    description: "Prefix length, 0-32"
+
+  - id: parsed
+    kind: program
+    code: |
+      const addr = (runtime.get('address').data || '').split('.').map(Number);
+      const cidr = runtime.get('cidr').data;
+      if (addr.length !== 4 || addr.some(b => isNaN(b) || b < 0 || b > 255)) {
+        return { error: 'invalid address' };
+      }
+      if (cidr < 0 || cidr > 32) return { error: 'invalid cidr' };
+      const ip = (addr[0] << 24 >>> 0) + (addr[1] << 16) + (addr[2] << 8) + addr[3];
+      const mask = cidr === 0 ? 0 : ((0xffffffff << (32 - cidr)) >>> 0);
+      const network = (ip & mask) >>> 0;
+      const broadcast = (network | (~mask >>> 0)) >>> 0;
+      return {
+        ip, mask, network, broadcast,
+        networkStr: [(network >>> 24) & 0xff, (network >>> 16) & 0xff, (network >>> 8) & 0xff, network & 0xff].join('.'),
+        broadcastStr: [(broadcast >>> 24) & 0xff, (broadcast >>> 16) & 0xff, (broadcast >>> 8) & 0xff, broadcast & 0xff].join('.'),
+        maskStr: [(mask >>> 24) & 0xff, (mask >>> 16) & 0xff, (mask >>> 8) & 0xff, mask & 0xff].join('.'),
+      };
+
+  - id: network
+    kind: program
+    code: "return (runtime.get('parsed').data || {}).networkStr || 'error';"
+  - id: broadcast
+    kind: program
+    code: "return (runtime.get('parsed').data || {}).broadcastStr || 'error';"
+  - id: mask
+    kind: program
+    code: "return (runtime.get('parsed').data || {}).maskStr || 'error';"
+
+  - id: host_bits
+    kind: formula
+    expr: "=32 - cidr"
+
+  - id: total_addresses
+    kind: program
+    code: "return Math.pow(2, runtime.get('host_bits').data);"
+
+  - id: usable_hosts
+    kind: program
+    code: "const cidr = runtime.get('cidr').data; return cidr >= 31 ? Math.pow(2, 32 - cidr) : Math.pow(2, 32 - cidr) - 2;"
+
+  - id: first_usable
+    kind: program
+    code: "const p = runtime.get('parsed').data; if (!p || !p.network) return ''; const n = p.network; if (runtime.get('cidr').data >= 31) return p.networkStr; return [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, (n & 0xff) + 1].join('.');"
+
+  - id: last_usable
+    kind: program
+    code: "const p = runtime.get('parsed').data; if (!p || !p.broadcast) return ''; const b = p.broadcast; if (runtime.get('cidr').data >= 31) return p.broadcastStr; return [(b >>> 24) & 0xff, (b >>> 16) & 0xff, (b >>> 8) & 0xff, (b & 0xff) - 1].join('.');"
+
+  - id: class
+    kind: program
+    code: "const a = (runtime.get('address').data || '0.0.0.0').split('.')[0] | 0; if (a < 128) return 'A'; if (a < 192) return 'B'; if (a < 224) return 'C'; if (a < 240) return 'D (multicast)'; return 'E (reserved)';"
+
+  - id: is_private
+    kind: program
+    code: "const a = (runtime.get('address').data || '0.0.0.0').split('.').map(Number); if (a[0] === 10) return true; if (a[0] === 172 && a[1] >= 16 && a[1] <= 31) return true; if (a[0] === 192 && a[1] === 168) return true; if (a[0] === 127) return true; return false;"

@@ -1,0 +1,83 @@
+# examples/subscriptions.yaml — Track recurring subscriptions.
+#
+# Each subscription has a cost and a billing frequency (monthly or
+# yearly). The monthly equivalent is derived for each. The grand
+# totals — monthly and yearly — are summed.
+#
+# Pattern: per-item normalization to a common unit, then summation.
+
+id: subscriptions
+title: "Subscription audit"
+description: "Recurring costs, normalized to monthly."
+version: 0.1.0
+cells:
+  - id: netflix.cost
+    kind: value
+    value: 15.49
+  - id: netflix.frequency
+    kind: value
+    value: "monthly"
+
+  - id: spotify.cost
+    kind: value
+    value: 9.99
+  - id: spotify.frequency
+    kind: value
+    value: "monthly"
+
+  - id: github.cost
+    kind: value
+    value: 4.00
+  - id: github.frequency
+    kind: value
+    value: "monthly"
+
+  - id: icloud.cost
+    kind: value
+    value: 2.99
+  - id: icloud.frequency
+    kind: value
+    value: "monthly"
+
+  - id: domain.cost
+    kind: value
+    value: 12.00
+  - id: domain.frequency
+    kind: value
+    value: "yearly"
+
+  - id: gym.cost
+    kind: value
+    value: 480
+  - id: gym.frequency
+    kind: value
+    value: "yearly"
+
+  - id: netflix.monthly
+    kind: program
+    code: "const f = runtime.get('netflix.frequency').data; const c = runtime.get('netflix.cost').data; return f == 'monthly' ? c : c / 12;"
+  - id: spotify.monthly
+    kind: program
+    code: "const f = runtime.get('spotify.frequency').data; const c = runtime.get('spotify.cost').data; return f == 'monthly' ? c : c / 12;"
+  - id: github.monthly
+    kind: program
+    code: "const f = runtime.get('github.frequency').data; const c = runtime.get('github.cost').data; return f == 'monthly' ? c : c / 12;"
+  - id: icloud.monthly
+    kind: program
+    code: "const f = runtime.get('icloud.frequency').data; const c = runtime.get('icloud.cost').data; return f == 'monthly' ? c : c / 12;"
+  - id: domain.monthly
+    kind: program
+    code: "const f = runtime.get('domain.frequency').data; const c = runtime.get('domain.cost').data; return f == 'monthly' ? c : c / 12;"
+  - id: gym.monthly
+    kind: program
+    code: "const f = runtime.get('gym.frequency').data; const c = runtime.get('gym.cost').data; return f == 'monthly' ? c : c / 12;"
+
+  - id: total.monthly
+    kind: formula
+    expr: "=netflix.monthly + spotify.monthly + github.monthly + icloud.monthly + domain.monthly + gym.monthly"
+    description: "What you actually spend per month"
+
+  - id: total.yearly
+    kind: formula
+    expr: "=total.monthly * 12"
+    description: "Annualized burn rate"

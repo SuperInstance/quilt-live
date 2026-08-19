@@ -1,0 +1,70 @@
+# examples/study-sessions.yaml — Track focused study time across topics.
+#
+# Each topic has a weekly target and a current number of hours. The
+# remaining and percent complete are derived. The grand total is
+# summed across topics.
+#
+# Pattern: target vs actual, derived gap, simple boolean goal check.
+
+id: study
+title: "Study sessions"
+description: "Weekly target vs actual hours, per topic."
+version: 0.1.0
+cells:
+  - id: math.target
+    kind: value
+    value: 10
+  - id: math.actual
+    kind: value
+    value: 7
+  - id: math.remaining
+    kind: formula
+    expr: "=math.target - math.actual"
+  - id: math.percent
+    kind: formula
+    expr: "=math.actual / math.target"
+  - id: math.on_track
+    kind: formula
+    expr: "=math.percent >= 0.8"
+
+  - id: writing.target
+    kind: value
+    value: 5
+  - id: writing.actual
+    kind: value
+    value: 5
+  - id: writing.remaining
+    kind: formula
+    expr: "=writing.target - writing.actual"
+  - id: writing.percent
+    kind: formula
+    expr: "=writing.actual / writing.target"
+  - id: writing.done
+    kind: formula
+    expr: "=writing.percent >= 1"
+
+  - id: coding.target
+    kind: value
+    value: 8
+  - id: coding.actual
+    kind: value
+    value: 3
+  - id: coding.remaining
+    kind: formula
+    expr: "=coding.target - coding.actual"
+  - id: coding.percent
+    kind: formula
+    expr: "=coding.actual / coding.target"
+
+  - id: total.target
+    kind: formula
+    expr: "=math.target + writing.target + coding.target"
+  - id: total.actual
+    kind: formula
+    expr: "=math.actual + writing.actual + coding.actual"
+  - id: total.percent
+    kind: formula
+    expr: "=total.actual / total.target"
+  - id: total.remaining
+    kind: formula
+    expr: "=total.target - total.actual"

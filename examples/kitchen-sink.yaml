@@ -1,0 +1,122 @@
+# examples/kitchen-sink.yaml — Every cell kind in one sheet.
+#
+# This is the canonical demo. Each cell kind appears at least once:
+#   - value     : a static scalar
+#   - formula   : an expression with auto-detected deps
+#   - api       : a fetch from the network
+#   - program   : a JS function with runtime.get/set
+#   - sensor    : a named input source
+#   - listener  : a watch + action
+#   - router    : caller-context-aware dispatch
+#   - io        : an outbound port
+#
+# Useful as a reference when you're trying to remember a cell kind's
+# shape, or when you want a single sheet that exercises the runtime.
+
+id: kitchen-sink
+title: "Kitchen sink — every cell kind"
+description: "All 8 cell kinds, working together."
+version: 0.1.0
+cells:
+  # ----- value -----
+  - id: value.a
+    kind: value
+    value: 10
+    description: "The simplest cell: a static value"
+
+  - id: value.b
+    kind: value
+    value: 32
+
+  # ----- formula -----
+  - id: formula.sum
+    kind: formula
+    expr: "=value.a + value.b"
+    description: "Auto-detects deps: reads value.a and value.b"
+
+  - id: formula.doubled
+    kind: formula
+    expr: "=formula.sum * 2"
+    description: "Chained formula — recomputes when sum changes"
+
+  - id: formula.helper
+    kind: formula
+    expr: "=abs(formula.sum - 20)"
+    description: "Uses the abs() helper"
+
+  - id: formula.ternary
+    kind: formula
+    expr: "=formula.sum > 100 ? 'big' : (formula.sum > 30 ? 'medium' : 'small')"
+    description: "Ternary expressions work"
+
+  # ----- sensor -----
+  - id: sensor.temperature
+    kind: sensor
+    source: simulated
+    default: 22.0
+    description: "A named input. The default is the initial value."
+
+  - id: sensor.pressure
+    kind: sensor
+    source: simulated
+    default: 101.3
+
+  # ----- program -----
+  - id: program.celsius_to_f
+    kind: program
+    code: "const c = runtime.get('sensor.temperature').data; return (c * 9 / 5) + 32;"
+    description: "A JS expression. Reads a cell via runtime.get()."
+
+  - id: program.bump
+    kind: program
+    code: "const v = runtime.get('value.a').data || 0; await runtime.set('value.a', v + 1); return v + 1;"
+    description: "Mutates another cell via runtime.set()."
+
+  - id: program.list_ids
+    kind: program
+    code: "return runtime.list();"
+    description: "Lists all cell ids."
+
+  # ----- api -----
+  - id: api.now
+    kind: api
+    endpoint: "https://worldtimeapi.org/api/timezone/Etc/UTC"
+    method: GET
+    description: "Fetches on first read. The result is cached in the cell."
+
+  - id: api.is_reachable
+    kind: program
+    code: "const r = runtime.get('api.now').data; return r && r.status === 200;"
+
+  # ----- listener -----
+  - id: listener.on_a_change
+    kind: listener
+    watch: value.a
+    condition: "value.a > 100"
+    action: "console.log('value.a is now > 100!')"
+    description: "Fires when value.a crosses 100."
+
+  # ----- router -----
+  - id: route.greeting
+    kind: router
+    rules:
+      - when: "caller.row == 'formal'"
+        route: { cell: value.a }
+      - when: "caller.row == 'casual'"
+        route: { value: "hey" }
+      - when: "true"
+        route: { value: "default" }
+    description: "Caller-context-aware dispatch. Tries each rule in order."
+
+  # ----- io -----
+  - id: io.log
+    kind: io
+    direction: out
+    port: log:stdout
+    description: "An outbound port. In the browser, this is a console log."
+
+  - id: io.websocket
+    kind: io
+    direction: out
+    port: ws://example.com
+    description: "An outbound WebSocket. (Not used by default.)"

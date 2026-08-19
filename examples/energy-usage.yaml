@@ -1,0 +1,41 @@
+# examples/energy-usage.yaml — Calculate electricity cost.
+#
+# Set the daily kWh usage and the rate per kWh. Get daily, monthly,
+# and yearly cost. Compare against a target.
+#
+# Pattern: per-unit rate × quantity, projected over time.
+
+id: energy
+title: "Energy usage"
+description: "kWh × rate, projected daily/monthly/yearly."
+version: 0.1.0
+cells:
+  - id: usage.daily_kwh
+    kind: value
+    value: 28
+  - id: rate.per_kwh
+    kind: value
+    value: 0.14
+  - id: target.monthly
+    kind: value
+    value: 100
+
+  - id: cost.daily
+    kind: formula
+    expr: "=usage.daily_kwh * rate.per_kwh"
+  - id: cost.monthly
+    kind: formula
+    expr: "=cost.daily * 30"
+  - id: cost.yearly
+    kind: formula
+    expr: "=cost.monthly * 12"
+
+  - id: over_target
+    kind: formula
+    expr: "=cost.monthly > target.monthly"
+  - id: headroom
+    kind: formula
+    expr: "=target.monthly - cost.monthly"
+  - id: status
+    kind: formula
+    expr: "=cost.monthly > target.monthly * 1.2 ? 'over' : (cost.monthly > target.monthly ? 'slightly over' : 'within budget')"

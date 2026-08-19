@@ -1,0 +1,88 @@
+# examples/projectile-motion.yaml — Classic physics: projectile motion.
+#
+# Set the initial velocity (m/s) and launch angle (degrees). The range,
+# max height, time of flight, and peak coordinates are derived.
+# Assumes launch from ground, no air resistance.
+#
+# Pattern: trigonometric derivations from a few inputs.
+
+id: projectile
+title: "Projectile motion"
+description: "Range, max height, time of flight for a projectile."
+version: 0.1.0
+cells:
+  - id: velocity
+    kind: value
+    value: 30
+    description: "Initial speed in m/s"
+  - id: angle_deg
+    kind: value
+    value: 45
+    description: "Launch angle in degrees"
+  - id: gravity
+    kind: value
+    value: 9.81
+    description: "Gravitational acceleration in m/s²"
+
+  - id: angle_rad
+    kind: formula
+    expr: "=angle_deg * Math.PI / 180"
+
+  - id: vx
+    kind: formula
+    expr: "=velocity * Math.cos(angle_rad)"
+  - id: vy
+    kind: formula
+    expr: "=velocity * Math.sin(angle_rad)"
+
+  - id: time_of_flight
+    kind: formula
+    expr: "=(2 * vy) / gravity"
+    description: "Total time in the air"
+
+  - id: max_height
+    kind: formula
+    expr: "=(vy * vy) / (2 * gravity)"
+    description: "Peak height in meters"
+
+  - id: range
+    kind: formula
+    expr: "=vx * time_of_flight"
+    description: "Horizontal distance traveled"
+
+  - id: peak_x
+    kind: formula
+    expr: "=vx * (time_of_flight / 2)"
+    description: "X position at peak"
+
+  - id: optimal_angle
+    kind: value
+    value: 45
+    description: "The angle that maximizes range (in vacuum)"
+
+  - id: is_optimal
+    kind: formula
+    expr: "=Math.abs(angle_deg - 45) < 0.01"
+  - id: max_range
+    kind: formula
+    expr: "=(velocity * velocity) / gravity"
+    description: "Range at 45° (the maximum)"
+
+  - id: range_efficiency
+    kind: formula
+    expr: "=max_range > 0 ? range / max_range : 0"
+    description: "1.0 = perfect 45° launch"
+
+  - id: kinetic_energy
+    kind: formula
+    expr: "=0.5 * velocity * velocity"
+    description: "Per unit mass (J/kg)"
+
+  - id: landing_speed
+    kind: formula
+    expr: "=velocity"
+    description: "In vacuum, landing speed equals initial speed (energy conserved)"
+
+  - id: category
+    kind: program
+    code: "const v = runtime.get('velocity').data; if (v < 5) return 'cannonball (toy)'; if (v < 30) return 'baseball'; if (v < 100) return 'arrow'; if (v < 300) return 'rifle bullet'; if (v < 1000) return 'artillery shell'; return 'rocket';"

@@ -1,0 +1,85 @@
+# examples/great-circle.yaml — Distance between two points on Earth.
+#
+# The Haversine formula. Set two lat/lon pairs, get the great-circle
+# distance in km and miles, plus the initial bearing.
+#
+# Pattern: trigonometric math via program cells, multiple derived forms.
+
+id: distance
+title: "Great circle distance"
+description: "Haversine formula. Distance and bearing between two points on Earth."
+version: 0.1.0
+cells:
+  - id: a.lat
+    kind: value
+    value: 37.7749
+    description: "Latitude of point A (San Francisco)"
+  - id: a.lon
+    kind: value
+    value: -122.4194
+  - id: b.lat
+    kind: value
+    value: 40.7128
+    description: "Latitude of point B (New York)"
+  - id: b.lon
+    kind: value
+    value: -74.0060
+
+  - id: earth_radius_km
+    kind: value
+    value: 6371
+
+  - id: haversine
+    kind: program
+    code: |
+      const aLat = runtime.get('a.lat').data * Math.PI / 180;
+      const aLon = runtime.get('a.lon').data * Math.PI / 180;
+      const bLat = runtime.get('b.lat').data * Math.PI / 180;
+      const bLon = runtime.get('b.lon').data * Math.PI / 180;
+      const dLat = bLat - aLat;
+      const dLon = bLon - aLon;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(aLat) * Math.cos(bLat) * Math.sin(dLon / 2) ** 2;
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      const r = runtime.get('earth_radius_km').data;
+      return r * c;
+
+  - id: distance_km
+    kind: program
+    code: "return Math.round(runtime.get('haversine').data * 10) / 10;"
+
+  - id: distance_miles
+    kind: program
+    code: "return Math.round(runtime.get('haversine').data * 0.621371 * 10) / 10;"
+
+  - id: distance_nautical
+    kind: program
+    code: "return Math.round(runtime.get('haversine').data * 0.539957 * 10) / 10;"
+
+  - id: bearing_deg
+    kind: program
+    code: |
+      const aLat = runtime.get('a.lat').data * Math.PI / 180;
+      const aLon = runtime.get('a.lon').data * Math.PI / 180;
+      const bLat = runtime.get('b.lat').data * Math.PI / 180;
+      const bLon = runtime.get('b.lon').data * Math.PI / 180;
+      const y = Math.sin(bLon - aLon) * Math.cos(bLat);
+      const x = Math.cos(aLat) * Math.sin(bLat) - Math.sin(aLat) * Math.cos(bLat) * Math.cos(bLon - aLon);
+      let θ = Math.atan2(y, x) * 180 / Math.PI;
+      return (θ + 360) % 360;
+
+  - id: bearing_compass
+    kind: program
+    code: "const b = runtime.get('bearing_deg').data; if (b < 22.5) return 'N'; if (b < 67.5) return 'NE'; if (b < 112.5) return 'E'; if (b < 157.5) return 'SE'; if (b < 202.5) return 'S'; if (b < 247.5) return 'SW'; if (b < 292.5) return 'W'; if (b < 337.5) return 'NW'; return 'N';"
+
+  - id: flight_hours
+    kind: program
+    code: "return Math.round(runtime.get('haversine').data / 850 * 10) / 10;"
+    description: "Approximate jet flight time (850 km/h)"
+
+  - id: same_hemisphere
+    kind: program
+    code: "return (runtime.get('a.lat').data * runtime.get('b.lat').data) > 0;"
+
+  - id: crosses_dateline
+    kind: program
+    code: "return Math.abs(runtime.get('a.lon').data - runtime.get('b.lon').data) > 180;"

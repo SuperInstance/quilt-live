@@ -1,0 +1,59 @@
+# examples/exposure-triangle.yaml — The exposure triangle.
+#
+# Set aperture (f-stop), shutter speed (seconds), and ISO. The
+# "exposure value" (EV) is derived. Given any two, the third is
+# computed to maintain equal exposure.
+#
+# Pattern: inverse relationships. Multiple valid combinations.
+
+id: exposure
+title: "Exposure triangle"
+description: "Aperture, shutter, ISO. The classic photography trade-off."
+version: 0.1.0
+cells:
+  - id: aperture
+    kind: value
+    value: 5.6
+    description: "f-stop, e.g. 1.4, 2, 2.8, 4, 5.6, 8, 11, 16"
+  - id: shutter
+    kind: value
+    value: 0.008
+    description: "Shutter speed in seconds (1/125 = 0.008)"
+  - id: iso
+    kind: value
+    value: 400
+
+  - id: ev
+    kind: formula
+    expr: "=Math.log2((aperture * aperture) / shutter) - Math.log2(iso / 100)"
+    description: "Exposure value, log2 scale"
+
+  - id: stops_from_neutral
+    kind: formula
+    expr: "=ev - 15"
+    description: "0 = Sunny 16, positive = brighter, negative = darker"
+
+  - id: scene_type
+    kind: program
+    code: "const ev = runtime.get('ev').data; if (ev < 5) return 'dim indoor'; if (ev < 8) return 'indoor'; if (ev < 11) return 'overcast'; if (ev < 14) return 'shade'; if (ev < 16) return 'sunny'; return 'snow / beach';"
+
+  - id: depth_of_field
+    kind: program
+    code: "const a = runtime.get('aperture').data; if (a < 2) return 'shallow'; if (a < 5.6) return 'moderate'; if (a < 11) return 'deep'; return 'very deep';"
+
+  - id: motion_freeze
+    kind: program
+    code: "const s = runtime.get('shutter').data; if (s > 1/500) return 'freezes fast motion'; if (s > 1/125) return 'freezes walking'; if (s > 1/30) return 'freezes posing'; if (s > 1/8) return 'shows slight motion'; return 'intentionally blurry';"
+
+  - id: equivalent_shutter
+    kind: program
+    code: "return 1 / (Math.pow(2, runtime.get('ev').data) * 100 / 400);"
+    description: "If everything else stays the same, what shutter matches the EV?"
+
+  - id: equivalent_aperture
+    kind: program
+    code: "return Math.sqrt(Math.pow(2, runtime.get('ev').data) * 400 / 100);"
+
+  - id: noise_level
+    kind: program
+    code: "const iso = runtime.get('iso').data; if (iso < 200) return 'clean'; if (iso < 800) return 'low noise'; if (iso < 3200) return 'moderate noise'; return 'high noise';"

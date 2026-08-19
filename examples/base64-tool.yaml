@@ -1,0 +1,55 @@
+# examples/base64-tool.yaml — Encode/decode base64 in the browser.
+#
+# Set the input string; the program cell encodes it. Set the encoded
+# value; the program cell decodes it back.
+#
+# Pattern: program cells for transform operations; round-trip-safe.
+
+id: base64
+title: "Base64 tool"
+description: "Encode/decode strings to base64. Bidirectional."
+version: 0.1.0
+cells:
+  - id: input
+    kind: value
+    value: "Hello, world!"
+  - id: encoded
+    kind: value
+    value: ""
+
+  - id: encode
+    kind: program
+    code: |
+      // Sync write so that this cell's data has the encoded value.
+      const input = runtime.get("input").data;
+      const result = btoa(unescape(encodeURIComponent(input)));
+      runtime.set("encoded", result);
+      return result;
+
+  - id: decode
+    kind: program
+    code: |
+      const enc = runtime.get("encoded").data;
+      try {
+        return decodeURIComponent(escape(atob(enc)));
+      } catch (e) {
+        return "ERROR: " + e.message;
+      }
+
+  - id: encoded.length
+    kind: formula
+    expr: "=encoded.length"
+  - id: input.length
+    kind: formula
+    expr: "=input.length"
+
+  - id: ratio
+    kind: formula
+    expr: "=input.length > 0 ? encoded.length / input.length : 0"
+    description: "Base64 expansion ratio (about 1.33 for typical text)"
+
+  - id: is_valid_base64
+    kind: program
+    code: |
+      const enc = runtime.get("encoded").data || "";
+      return /^[A-Za-z0-9+/]*={0,2}$/.test(enc) && enc.length % 4 === 0;

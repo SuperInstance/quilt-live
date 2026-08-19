@@ -1,0 +1,96 @@
+# examples/sprint-velocity.yaml — Sprint velocity tracker.
+#
+# Track story points completed per sprint. The current velocity, the
+# rolling 3-sprint average, and a forecast for completion are derived.
+#
+# Pattern: time-series aggregation, forecasting.
+
+id: sprint
+title: "Sprint velocity"
+description: "Story points per sprint. Forecast release date."
+version: 0.1.0
+cells:
+  - id: sprint.days
+    kind: value
+    value: 10
+  - id: sprint.points_target
+    kind: value
+    value: 30
+  - id: remaining_points
+    kind: value
+    value: 80
+
+  - id: s1.points
+    kind: value
+    value: 28
+  - id: s2.points
+    kind: value
+    value: 32
+  - id: s3.points
+    kind: value
+    value: 25
+  - id: s4.points
+    kind: value
+    value: 35
+  - id: s5.points
+    kind: value
+    value: 30
+
+  - id: total.completed
+    kind: formula
+    expr: "=s1.points + s2.points + s3.points + s4.points + s5.points"
+
+  - id: current.velocity
+    kind: formula
+    expr: "=s5.points"
+    description: "Most recent sprint's velocity"
+
+  - id: avg.velocity
+    kind: formula
+    expr: "=total.completed / 5"
+
+  - id: rolling.3
+    kind: formula
+    expr: "=(s3.points + s4.points + s5.points) / 3"
+
+  - id: rolling.5
+    kind: formula
+    expr: "=avg.velocity"
+
+  - id: trend
+    kind: program
+    code: "const s3 = runtime.get('s3.points').data, s4 = runtime.get('s4.points').data, s5 = runtime.get('s5.points').data; if (s5 > s4 && s4 > s3) return 'accelerating'; if (s5 < s4 && s4 < s3) return 'decelerating'; return 'steady';"
+
+  - id: forecast.sprints
+    kind: program
+    code: "const v = runtime.get('rolling.3').data; const r = runtime.get('remaining_points').data; return Math.ceil(r / v);"
+
+  - id: forecast.days
+    kind: program
+    code: "return runtime.get('forecast.sprints').data * (runtime.get('sprint.days').data);"
+
+  - id: forecast.weeks
+    kind: program
+    code: "return Math.round(runtime.get('forecast.days').data / 7);"
+
+  - id: forecast.date
+    kind: program
+    code: "const d = new Date(); d.setDate(d.getDate() + runtime.get('forecast.days').data); return d.toISOString().slice(0, 10);"
+
+  - id: hitting_target
+    kind: formula
+    expr: "=s5.points >= sprint.points_target * 0.9"
+
+  - id: consistency
+    kind: program
+    code: |
+      const sprints = ['s1', 's2', 's3', 's4', 's5'];
+      const vals = sprints.map(s => runtime.get(s + '.points').data);
+      const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const variance = vals.reduce((a, b) => a + (b - avg) ** 2, 0) / vals.length;
+      const stdev = Math.sqrt(variance);
+      const cv = stdev / avg;
+      if (cv < 0.1) return 'very consistent';
+      if (cv < 0.2) return 'consistent';
+      if (cv < 0.3) return 'variable';
+      return 'erratic';

@@ -1,0 +1,107 @@
+# examples/trip-budget.yaml — A trip budget with multiple categories.
+#
+# Per-category costs (flight, hotel, food, activities, transport,
+# shopping). Total cost, per-day cost, and over/under budget verdict
+# are derived.
+#
+# Pattern: per-category aggregation, per-day normalization.
+
+id: trip
+title: "Trip budget"
+description: "Multi-category trip expenses. Per-day, total, over/under."
+version: 0.1.0
+cells:
+  - id: trip.days
+    kind: value
+    value: 7
+  - id: trip.people
+    kind: value
+    value: 2
+  - id: budget.total
+    kind: value
+    value: 5000
+  - id: budget.daily
+    kind: value
+    value: 400
+  - id: budget.per_person
+    kind: value
+    value: 2500
+
+  - id: cost.flight
+    kind: value
+    value: 1200
+  - id: cost.hotel
+    kind: value
+    value: 1400
+  - id: cost.food
+    kind: value
+    value: 700
+  - id: cost.activities
+    kind: value
+    value: 400
+  - id: cost.transport
+    kind: value
+    value: 200
+  - id: cost.shopping
+    kind: value
+    value: 300
+
+  - id: total.spent
+    kind: formula
+    expr: "=cost.flight + cost.hotel + cost.food + cost.activities + cost.transport + cost.shopping"
+
+  - id: pct.flight
+    kind: formula
+    expr: "=total.spent > 0 ? cost.flight / total.spent : 0"
+  - id: pct.hotel
+    kind: formula
+    expr: "=total.spent > 0 ? cost.hotel / total.spent : 0"
+  - id: pct.food
+    kind: formula
+    expr: "=total.spent > 0 ? cost.food / total.spent : 0"
+  - id: pct.activities
+    kind: formula
+    expr: "=total.spent > 0 ? cost.activities / total.spent : 0"
+  - id: pct.transport
+    kind: formula
+    expr: "=total.spent > 0 ? cost.transport / total.spent : 0"
+  - id: pct.shopping
+    kind: formula
+    expr: "=total.spent > 0 ? cost.shopping / total.spent : 0"
+
+  - id: per.day
+    kind: formula
+    expr: "=total.spent / trip.days"
+
+  - id: per.person
+    kind: formula
+    expr: "=total.spent / trip.people"
+
+  - id: remaining
+    kind: formula
+    expr: "=budget.total - total.spent"
+
+  - id: over.budget
+    kind: formula
+    expr: "=total.spent > budget.total"
+  - id: over.daily
+    kind: formula
+    expr: "=per.day > budget.daily"
+  - id: over.per_person
+    kind: formula
+    expr: "=per.person > budget.per_person"
+
+  - id: verdict
+    kind: formula
+    expr: "=over.budget ? 'over budget' : (over.daily ? 'on track, daily overspend' : (over.per_person ? 'on track, per-person overspend' : 'within budget'))"
+
+  - id: biggest.category
+    kind: program
+    code: |
+      const cats = ['flight', 'hotel', 'food', 'activities', 'transport', 'shopping'];
+      let max = -1, winner = 'none';
+      for (const c of cats) {
+        const v = runtime.get('cost.' + c).data;
+        if (v > max) { max = v; winner = c; }
+      }
+      return winner;

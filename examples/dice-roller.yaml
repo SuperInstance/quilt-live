@@ -1,0 +1,73 @@
+# examples/dice-roller.yaml — Roll dice, get the total and a histogram.
+#
+# The "roll" program cell uses runtime.set to push the result into
+# a value cell, and the totals are derived. Each roll records the
+# latest values; the count tracks how many rolls you've done.
+#
+# Pattern: program cell for randomness, value cell for state, formulas
+# to aggregate.
+
+id: dice
+title: "Dice roller"
+description: "Roll any number of any-sided dice. Total + history."
+version: 0.1.0
+cells:
+  - id: config.count
+    kind: value
+    value: 3
+  - id: config.sides
+    kind: value
+    value: 6
+  - id: config.bonus
+    kind: value
+    value: 2
+
+  - id: state.last_roll
+    kind: value
+    value: 0
+    description: "Result of the most recent roll (total)"
+  - id: state.last_individual
+    kind: value
+    value: []
+    description: "Individual die results from the most recent roll"
+  - id: state.roll_count
+    kind: value
+    value: 0
+  - id: state.highest_ever
+    kind: value
+    value: 0
+
+  - id: roll
+    kind: program
+    code: |
+      const count = runtime.get("config.count").data || 1;
+      const sides = runtime.get("config.sides").data || 6;
+      const bonus = runtime.get("config.bonus").data || 0;
+      const individual = [];
+      for (let i = 0; i < count; i++) {
+        individual.push(1 + Math.floor(Math.random() * sides));
+      }
+      const total = individual.reduce((a, b) => a + b, 0) + bonus;
+      await runtime.set("state.last_individual", individual);
+      await runtime.set("state.last_roll", total);
+      await runtime.set("state.roll_count", (runtime.get("state.roll_count").data || 0) + 1);
+      if (total > (runtime.get("state.highest_ever").data || 0)) {
+        await runtime.set("state.highest_ever", total);
+      }
+      return { total, individual, bonus };
+
+  - id: stats.possible_min
+    kind: formula
+    expr: "=config.count + config.bonus"
+  - id: stats.possible_max
+    kind: formula
+    expr: "=config.count * config.sides + config.bonus"
+  - id: stats.possible_avg
+    kind: formula
+    expr: "=(stats.possible_min + stats.possible_max) / 2"
+  - id: stats.last_was_crit
+    kind: formula
+    expr: "=state.last_roll === stats.possible_max"
+  - id: stats.last_was_fumble
+    kind: formula
+    expr: "=state.last_roll === stats.possible_min"

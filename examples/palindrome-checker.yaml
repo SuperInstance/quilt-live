@@ -1,0 +1,52 @@
+# examples/palindrome-checker.yaml — Check if a string is a palindrome.
+#
+# Set the input. The program cell strips non-alphanumeric characters
+# and lowercases, then checks if the result reads the same backwards.
+#
+# Pattern: a program cell does the transform; formulas for derived
+# properties.
+
+id: palindrome
+title: "Palindrome checker"
+description: "Is the string a palindrome? Ignores case, spaces, and punctuation."
+version: 0.1.0
+cells:
+  - id: input
+    kind: value
+    value: "A man, a plan, a canal: Panama"
+
+  - id: normalized
+    kind: program
+    code: "return (runtime.get('input').data || '').toLowerCase().replace(/[^a-z0-9]/g, '');"
+
+  - id: reversed
+    kind: program
+    code: "return (runtime.get('normalized').data || '').split('').reverse().join('');"
+
+  - id: is_palindrome
+    kind: program
+    code: "const n = runtime.get('normalized').data || ''; return n === n.split('').reverse().join('');"
+
+  - id: input.length
+    kind: formula
+    expr: "=input.length"
+  - id: normalized.length
+    kind: formula
+    expr: "=normalized.length"
+  - id: stripped_chars
+    kind: formula
+    expr: "=input.length - normalized.length"
+    description: "How many chars were stripped (spaces, punctuation, etc.)"
+
+  - id: is_perfect
+    kind: formula
+    expr: "=input === input.split('').reverse().join('')"
+    description: "True only if the original is exactly symmetric"
+
+  - id: hint
+    kind: program
+    code: |
+      const n = runtime.get('normalized').data || '';
+      if (n.length < 2) return 'too short';
+      if (n === n.split('').reverse().join('')) return 'palindrome!';
+      return 'not a palindrome';

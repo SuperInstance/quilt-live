@@ -1,0 +1,68 @@
+# examples/reading-list.yaml — Track books you're reading.
+#
+# For each book, track current_page and total_pages. The percent
+# complete and pages remaining are derived. The total cell sums across
+# all books.
+#
+# Pattern: list of items, each with the same shape, formulas to
+# aggregate.
+
+id: reading
+title: "Reading list"
+description: "Books with current progress. Derived totals and status."
+version: 0.1.0
+cells:
+  - id: book.dune.current
+    kind: value
+    value: 412
+  - id: book.dune.total
+    kind: value
+    value: 688
+  - id: book.dune.percent
+    kind: formula
+    expr: "=book.dune.current / book.dune.total"
+  - id: book.dune.remaining
+    kind: formula
+    expr: "=book.dune.total - book.dune.current"
+  - id: book.dune.status
+    kind: formula
+    expr: "=book.dune.percent >= 1 ? 'done' : (book.dune.percent > 0.5 ? 'in progress' : 'started')"
+
+  - id: book.foundation.current
+    kind: value
+    value: 0
+  - id: book.foundation.total
+    kind: value
+    value: 244
+  - id: book.foundation.percent
+    kind: formula
+    expr: "=book.foundation.current / book.foundation.total"
+
+  - id: book.hobbit.current
+    kind: value
+    value: 320
+  - id: book.hobbit.total
+    kind: value
+    value: 320
+  - id: book.hobbit.percent
+    kind: formula
+    expr: "=book.hobbit.current / book.hobbit.total"
+  - id: book.hobbit.status
+    kind: formula
+    expr: "=book.hobbit.percent >= 1 ? 'done' : 'in progress'"
+
+  - id: stats.total_pages_read
+    kind: formula
+    expr: "=book.dune.current + book.foundation.current + book.hobbit.current"
+
+  - id: stats.total_pages
+    kind: formula
+    expr: "=book.dune.total + book.foundation.total + book.hobbit.total"
+
+  - id: stats.overall_percent
+    kind: formula
+    expr: "=stats.total_pages_read / stats.total_pages"
+
+  - id: stats.books_done
+    kind: formula
+    expr: "=(book.dune.percent >= 1 ? 1 : 0) + (book.foundation.percent >= 1 ? 1 : 0) + (book.hobbit.percent >= 1 ? 1 : 0)"

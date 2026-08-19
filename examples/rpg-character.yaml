@@ -1,0 +1,83 @@
+# examples/rpg-character.yaml — D&D-style ability scores.
+#
+# Each ability has a score (typically 3-18). The modifier is derived
+# using the standard D&D formula: floor((score - 10) / 2). Plus a
+# couple of derived stats: proficiency bonus and HP.
+#
+# Pattern: many identical formulas. A program cell could compute all
+# of them in one shot — that's the alternative.
+
+id: rpg
+title: "RPG character"
+description: "Six abilities, derived modifiers, HP, AC."
+version: 0.1.0
+cells:
+  - id: level
+    kind: value
+    value: 5
+
+  - id: str
+    kind: value
+    value: 16
+  - id: dex
+    kind: value
+    value: 14
+  - id: con
+    kind: value
+    value: 15
+  - id: int
+    kind: value
+    value: 10
+  - id: wis
+    kind: value
+    value: 12
+  - id: cha
+    kind: value
+    value: 8
+
+  - id: str.mod
+    kind: formula
+    expr: "=Math.floor((str - 10) / 2)"
+  - id: dex.mod
+    kind: formula
+    expr: "=Math.floor((dex - 10) / 2)"
+  - id: con.mod
+    kind: formula
+    expr: "=Math.floor((con - 10) / 2)"
+  - id: int.mod
+    kind: formula
+    expr: "=Math.floor((int - 10) / 2)"
+  - id: wis.mod
+    kind: formula
+    expr: "=Math.floor((wis - 10) / 2)"
+  - id: cha.mod
+    kind: formula
+    expr: "=Math.floor((cha - 10) / 2)"
+
+  - id: proficiency_bonus
+    kind: formula
+    expr: "=Math.floor((level - 1) / 4) + 2"
+    description: "Standard D&D 5e formula"
+
+  - id: hit_points
+    kind: formula
+    expr: "=10 + con.mod * level"
+    description: "d10 hit die, 10 + CON per level"
+
+  - id: armor_class
+    kind: formula
+    expr: "=10 + dex.mod"
+    description: "Unarmored AC, the most basic"
+
+  - id: strength_check
+    kind: formula
+    expr: "=str.mod + proficiency_bonus"
+  - id: dex_save
+    kind: formula
+    expr: "=dex.mod + proficiency_bonus"
+  - id: total_abilities
+    kind: formula
+    expr: "=str + dex + con + int + wis + cha"
+  - id: average_modifier
+    kind: formula
+    expr: "=total_abilities / 6 - 10 / 2"

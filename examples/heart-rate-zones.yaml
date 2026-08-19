@@ -1,0 +1,99 @@
+# examples/heart-rate-zones.yaml — Heart rate training zones.
+#
+# Set your age and resting heart rate. The max heart rate and the
+# five training zones are derived using the standard Karvonen
+# formula (HRR-based).
+#
+# Pattern: derived constants + categorical ranges (zone 1-5).
+
+id: heart-rate
+title: "Heart rate zones"
+description: "Karvonen formula. Five training zones based on age and resting HR."
+version: 0.1.0
+cells:
+  - id: config.age
+    kind: value
+    value: 30
+  - id: config.resting_hr
+    kind: value
+    value: 60
+  - id: config.max_hr
+    kind: value
+    value: 190
+    description: "Optional override; the engine also derives it from age."
+
+  - id: max_hr.derived
+    kind: formula
+    expr: "=220 - config.age"
+    description: "Classic Haskell-Fox formula (less accurate than measured)"
+
+  - id: hrr
+    kind: formula
+    expr: "=config.max_hr - config.resting_hr"
+    description: "Heart Rate Reserve"
+
+  - id: zone1.low
+    kind: formula
+    expr: "=Math.round(config.resting_hr + hrr * 0.5)"
+  - id: zone1.high
+    kind: formula
+    expr: "=Math.round(config.resting_hr + hrr * 0.6)"
+    description: "Very light / recovery"
+
+  - id: zone2.low
+    kind: formula
+    expr: "=Math.round(config.resting_hr + hrr * 0.6)"
+  - id: zone2.high
+    kind: formula
+    expr: "=Math.round(config.resting_hr + hrr * 0.7)"
+    description: "Light / fat burn"
+
+  - id: zone3.low
+    kind: formula
+    expr: "=Math.round(config.resting_hr + hrr * 0.7)"
+  - id: zone3.high
+    kind: formula
+    expr: "=Math.round(config.resting_hr + hrr * 0.8)"
+    description: "Aerobic / endurance"
+
+  - id: zone4.low
+    kind: formula
+    expr: "=Math.round(config.resting_hr + hrr * 0.8)"
+  - id: zone4.high
+    kind: formula
+    expr: "=Math.round(config.resting_hr + hrr * 0.9)"
+    description: "Threshold / tempo"
+
+  - id: zone5.low
+    kind: formula
+    expr: "=Math.round(config.resting_hr + hrr * 0.9)"
+  - id: zone5.high
+    kind: formula
+    expr: "=config.max_hr"
+    description: "Maximum / VO2 max"
+
+  - id: zone_for_bpm
+    kind: program
+    code: |
+      const bpm = runtime.get('input.bpm').data;
+      const z1l = runtime.get('zone1.low').data, z1h = runtime.get('zone1.high').data;
+      const z2l = runtime.get('zone2.low').data, z2h = runtime.get('zone2.high').data;
+      const z3l = runtime.get('zone3.low').data, z3h = runtime.get('zone3.high').data;
+      const z4l = runtime.get('zone4.low').data, z4h = runtime.get('zone4.high').data;
+      const z5l = runtime.get('zone5.low').data, z5h = runtime.get('zone5.high').data;
+      if (bpm < z1l) return 'below zone 1';
+      if (bpm <= z1h) return 'zone 1: recovery';
+      if (bpm <= z2h) return 'zone 2: light';
+      if (bpm <= z3h) return 'zone 3: aerobic';
+      if (bpm <= z4h) return 'zone 4: threshold';
+      if (bpm <= z5h) return 'zone 5: max';
+      return 'above max';
+
+  - id: input.bpm
+    kind: value
+    value: 145
+    description: "Current heart rate (BPM)"
+
+  - id: current.zone
+    kind: program
+    code: "return runtime.get('zone_for_bpm').data;"

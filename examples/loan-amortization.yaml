@@ -1,0 +1,55 @@
+# examples/loan-amortization.yaml — Calculate monthly loan payment.
+#
+# The standard amortization formula:
+#   M = P * (r(1+r)^n) / ((1+r)^n - 1)
+# where P = principal, r = monthly rate (annual / 12), n = months.
+#
+# Pattern: a single complex formula with intermediate steps. The
+# intermediates are exposed as their own cells so you can see how
+# the math breaks down.
+
+id: loan
+title: "Loan amortization"
+description: "Standard mortgage / car payment formula."
+version: 0.1.0
+cells:
+  - id: principal
+    kind: value
+    value: 300000
+    description: "Loan amount"
+  - id: annual_rate_pct
+    kind: value
+    value: 6.5
+    description: "Annual interest rate as a percentage"
+  - id: years
+    kind: value
+    value: 30
+    description: "Loan term in years"
+
+  - id: monthly_rate
+    kind: formula
+    expr: "=(annual_rate_pct / 100) / 12"
+  - id: months
+    kind: formula
+    expr: "=years * 12"
+  - id: one_plus_r
+    kind: formula
+    expr: "=1 + monthly_rate"
+  - id: one_plus_r_n
+    kind: formula
+    expr: "=one_plus_r ** months"
+
+  - id: monthly_payment
+    kind: formula
+    expr: "=principal * (monthly_rate * one_plus_r_n) / (one_plus_r_n - 1)"
+
+  - id: total_paid
+    kind: formula
+    expr: "=monthly_payment * months"
+  - id: total_interest
+    kind: formula
+    expr: "=total_paid - principal"
+  - id: interest_pct
+    kind: formula
+    expr: "=total_interest / total_paid"
+    description: "What fraction of your payments are interest"

@@ -1,0 +1,70 @@
+# examples/net-worth.yaml — Track assets and debts, derive net worth.
+#
+# List out your assets (cash, investments, property) and your debts
+# (credit cards, loans, mortgage). Net worth is the sum of assets
+# minus the sum of debts.
+#
+# Pattern: separate sum formulas, a final total formula, simple.
+
+id: networth
+title: "Net worth"
+description: "Assets minus debts. The classic financial health check."
+version: 0.1.0
+cells:
+  - id: assets.cash
+    kind: value
+    value: 5000
+  - id: assets.checking
+    kind: value
+    value: 3500
+  - id: assets.savings
+    kind: value
+    value: 25000
+  - id: assets.brokerage
+    kind: value
+    value: 42000
+  - id: assets.retirement
+    kind: value
+    value: 95000
+  - id: assets.home
+    kind: value
+    value: 380000
+  - id: assets.car
+    kind: value
+    value: 18000
+
+  - id: assets.total
+    kind: formula
+    expr: "=assets.cash + assets.checking + assets.savings + assets.brokerage + assets.retirement + assets.home + assets.car"
+
+  - id: debts.credit_card
+    kind: value
+    value: 1200
+  - id: debts.student_loans
+    kind: value
+    value: 15000
+  - id: debts.car_loan
+    kind: value
+    value: 8000
+  - id: debts.mortgage
+    kind: value
+    value: 280000
+
+  - id: debts.total
+    kind: formula
+    expr: "=debts.credit_card + debts.student_loans + debts.car_loan + debts.mortgage"
+
+  - id: net_worth
+    kind: formula
+    expr: "=assets.total - debts.total"
+    description: "The number that matters."
+
+  - id: debt_to_asset_ratio
+    kind: formula
+    expr: "=debts.total / assets.total"
+    description: "Lower is healthier. >1 means underwater."
+
+  - id: liquid_assets
+    kind: formula
+    expr: "=assets.cash + assets.checking + assets.savings"
+    description: "What you can actually spend"

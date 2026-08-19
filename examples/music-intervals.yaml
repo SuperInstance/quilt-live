@@ -1,0 +1,146 @@
+# examples/music-intervals.yaml — Music interval calculator.
+#
+# The 12 intervals from a root note: unison, m2, M2, m3, M3, P4, TT,
+# P5, m6, M6, m7, M7, P8. Set a root note (MIDI number) and get the
+# frequencies and the interval names.
+#
+# Pattern: derived per-item data, table-like display.
+
+id: music
+title: "Music intervals"
+description: "The 12 intervals from a root note, with frequencies and names."
+version: 0.1.0
+cells:
+  - id: root.midi
+    kind: value
+    value: 60
+    description: "MIDI note number (60 = middle C)"
+
+  - id: root.freq
+    kind: program
+    code: "return 440 * Math.pow(2, (runtime.get('root.midi').data - 69) / 12);"
+    description: "A4 = 440Hz, MIDI 69"
+
+  - id: root.name
+    kind: program
+    code: "const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']; return names[runtime.get('root.midi').data % 12] + Math.floor(runtime.get('root.midi').data / 12 - 1);"
+
+  - id: interval.unison.semitones
+    kind: value
+    value: 0
+  - id: interval.unison.name
+    kind: value
+    value: "Unison (P1)"
+
+  - id: interval.m2.semitones
+    kind: value
+    value: 1
+  - id: interval.m2.name
+    kind: value
+    value: "Minor 2nd"
+
+  - id: interval.M2.semitones
+    kind: value
+    value: 2
+  - id: interval.M2.name
+    kind: value
+    value: "Major 2nd"
+
+  - id: interval.m3.semitones
+    kind: value
+    value: 3
+  - id: interval.m3.name
+    kind: value
+    value: "Minor 3rd"
+
+  - id: interval.M3.semitones
+    kind: value
+    value: 4
+  - id: interval.M3.name
+    kind: value
+    value: "Major 3rd"
+
+  - id: interval.P4.semitones
+    kind: value
+    value: 5
+  - id: interval.P4.name
+    kind: value
+    value: "Perfect 4th"
+
+  - id: interval.TT.semitones
+    kind: value
+    value: 6
+  - id: interval.TT.name
+    kind: value
+    value: "Tritone"
+
+  - id: interval.P5.semitones
+    kind: value
+    value: 7
+  - id: interval.P5.name
+    kind: value
+    value: "Perfect 5th"
+
+  - id: interval.m6.semitones
+    kind: value
+    value: 8
+  - id: interval.m6.name
+    kind: value
+    value: "Minor 6th"
+
+  - id: interval.M6.semitones
+    kind: value
+    value: 9
+  - id: interval.M6.name
+    kind: value
+    value: "Major 6th"
+
+  - id: interval.m7.semitones
+    kind: value
+    value: 10
+  - id: interval.m7.name
+    kind: value
+    value: "Minor 7th"
+
+  - id: interval.M7.semitones
+    kind: value
+    value: 11
+  - id: interval.M7.name
+    kind: value
+    value: "Major 7th"
+
+  - id: interval.P8.semitones
+    kind: value
+    value: 12
+  - id: interval.P8.name
+    kind: value
+    value: "Octave (P8)"
+
+  - id: freq.unison
+    kind: program
+    code: "return 440 * Math.pow(2, (runtime.get('root.midi').data + 0 - 69) / 12);"
+  - id: freq.P5
+    kind: program
+    code: "return 440 * Math.pow(2, (runtime.get('root.midi').data + 7 - 69) / 12);"
+  - id: freq.P8
+    kind: program
+    code: "return 440 * Math.pow(2, (runtime.get('root.midi').data + 12 - 69) / 12);"
+
+  - id: ratio.P5
+    kind: program
+    code: "return runtime.get('freq.P5').data / runtime.get('root.freq').data;"
+    description: "Should be 1.5 (the perfect fifth ratio)"
+
+  - id: ratio.P8
+    kind: program
+    code: "return runtime.get('freq.P8').data / runtime.get('root.freq').data;"
+    description: "Should be 2.0 (the octave ratio)"
+
+  - id: cents_off_P5
+    kind: program
+    code: "return Math.round(1200 * Math.log2(runtime.get('ratio.P5').data));"
+    description: "Should be 700 cents (= 7 semitones * 100)"
+
+  - id: in_equal_temperament
+    kind: formula
+    expr: "=cents_off_P5 === 700"

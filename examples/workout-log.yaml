@@ -1,0 +1,71 @@
+# examples/workout-log.yaml — A workout log with volume calculation.
+#
+# Each exercise has sets × reps × weight. Volume is the product.
+# Total volume across all exercises is derived.
+#
+# Pattern: multiplication across three value cells to get a
+# quantitative output. Easy to add more exercises.
+
+id: workout
+title: "Workout log"
+description: "Sets × reps × weight, summed across exercises."
+version: 0.1.0
+cells:
+  - id: bench.sets
+    kind: value
+    value: 4
+  - id: bench.reps
+    kind: value
+    value: 8
+  - id: bench.weight
+    kind: value
+    value: 185
+  - id: bench.volume
+    kind: formula
+    expr: "=bench.sets * bench.reps * bench.weight"
+
+  - id: squat.sets
+    kind: value
+    value: 5
+  - id: squat.reps
+    kind: value
+    value: 5
+  - id: squat.weight
+    kind: value
+    value: 225
+  - id: squat.volume
+    kind: formula
+    expr: "=squat.sets * squat.reps * squat.weight"
+
+  - id: row.sets
+    kind: value
+    value: 4
+  - id: row.reps
+    kind: value
+    value: 10
+  - id: row.weight
+    kind: value
+    value: 155
+  - id: row.volume
+    kind: formula
+    expr: "=row.sets * row.reps * row.weight"
+
+  - id: total.volume
+    kind: formula
+    expr: "=bench.volume + squat.volume + row.volume"
+    description: "Total weight moved across all exercises"
+
+  - id: total.sets
+    kind: formula
+    expr: "=bench.sets + squat.sets + row.sets"
+
+  - id: total.reps
+    kind: formula
+    expr: "=bench.sets * bench.reps + squat.sets * squat.reps + row.sets * row.reps"
+    description: "Total reps across all exercises"
+
+  - id: pr.warning
+    kind: listener
+    watch: total.volume
+    condition: "total.volume > 10000"
+    action: "console.log('New personal record on total volume!')"

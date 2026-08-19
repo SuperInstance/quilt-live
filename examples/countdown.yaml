@@ -1,0 +1,61 @@
+# examples/countdown.yaml — Count down to a future date.
+#
+# Set the target date and an optional event name. The days, hours,
+# minutes, and seconds remaining are derived. The status tells you
+# whether the event is upcoming, today, or past.
+#
+# Pattern: time arithmetic via a program cell; derived counters.
+
+id: countdown
+title: "Countdown"
+description: "Days/hours/minutes until a target date."
+version: 0.1.0
+cells:
+  - id: event.name
+    kind: value
+    value: "New Year"
+  - id: event.date
+    kind: value
+    value: "2026-01-01"
+    description: "ISO date"
+
+  - id: now
+    kind: program
+    code: "return new Date().toISOString();"
+
+  - id: remaining_ms
+    kind: program
+    code: |
+      const target = new Date(runtime.get('event.date').data);
+      const now = new Date();
+      return target - now;
+
+  - id: days_remaining
+    kind: program
+    code: "return Math.floor(runtime.get('remaining_ms').data / (1000 * 60 * 60 * 24));"
+  - id: hours_remaining
+    kind: program
+    code: "return Math.floor(runtime.get('remaining_ms').data / (1000 * 60 * 60));"
+  - id: minutes_remaining
+    kind: program
+    code: "return Math.floor(runtime.get('remaining_ms').data / (1000 * 60));"
+
+  - id: weeks_remaining
+    kind: program
+    code: "return Math.floor(runtime.get('days_remaining').data / 7);"
+
+  - id: status
+    kind: program
+    code: |
+      const ms = runtime.get('remaining_ms').data;
+      if (ms < 0) return 'past';
+      const days = Math.floor(ms / (1000 * 60 * 60 * 24));
+      if (days === 0) return 'today!';
+      if (days === 1) return 'tomorrow';
+      if (days < 7) return 'this week';
+      if (days < 30) return 'this month';
+      return 'future';
+
+  - id: is_soon
+    kind: program
+    code: "const d = runtime.get('days_remaining').data; return d <= 7 && d >= 0;"

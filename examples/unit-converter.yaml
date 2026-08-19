@@ -1,0 +1,61 @@
+# examples/unit-converter.yaml — Convert between common units.
+#
+# Length (m ↔ ft), weight (kg ↔ lb), temperature (C ↔ F ↔ K). The
+# canonical unit is stored; the conversions are derived.
+#
+# Pattern: per-dimension conversion formulas. Mix of linear and
+# offset conversions (temperature has both).
+
+id: units
+title: "Unit converter"
+description: "Length, weight, temperature — common conversions."
+version: 0.1.0
+cells:
+  - id: length.meters
+    kind: value
+    value: 100
+  - id: length.feet
+    kind: formula
+    expr: "=length.meters * 3.28084"
+  - id: length.inches
+    kind: formula
+    expr: "=length.meters * 39.3701"
+  - id: length.yards
+    kind: formula
+    expr: "=length.meters * 1.09361"
+
+  - id: weight.kg
+    kind: value
+    value: 70
+  - id: weight.lb
+    kind: formula
+    expr: "=weight.kg * 2.20462"
+  - id: weight.oz
+    kind: formula
+    expr: "=weight.kg * 35.274"
+  - id: weight.grams
+    kind: formula
+    expr: "=weight.kg * 1000"
+
+  - id: temp.c
+    kind: value
+    value: 25
+  - id: temp.f
+    kind: formula
+    expr: "=(temp.c * 9 / 5) + 32"
+  - id: temp.k
+    kind: formula
+    expr: "=temp.c + 273.15"
+
+  - id: temp.f_to_c
+    kind: formula
+    expr: "=(temp.f - 32) * 5 / 9"
+    description: "The reverse — confirm the formula is symmetric"
+
+  - id: temp.absolute_zero_c
+    kind: value
+    value: -273.15
+  - id: temp.is_below_absolute_zero
+    kind: formula
+    expr: "=temp.k < 0"
+    description: "Should always be false — sanity check"

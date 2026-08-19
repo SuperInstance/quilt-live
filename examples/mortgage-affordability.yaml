@@ -1,0 +1,101 @@
+# examples/mortgage-affordability.yaml — Can you afford this house?
+#
+# Set the home price, down payment, interest rate, and term. The monthly
+# payment, total interest, debt-to-income (with your income), and
+# affordability verdict are derived.
+#
+# Pattern: chained derivations from a few inputs.
+
+id: mortgage
+title: "Mortgage affordability"
+description: "Home price, down payment, rate, term. Monthly payment + DTI."
+version: 0.1.0
+cells:
+  - id: home.price
+    kind: value
+    value: 450000
+  - id: down.payment
+    kind: value
+    value: 90000
+  - id: annual.rate_pct
+    kind: value
+    value: 6.75
+  - id: term.years
+    kind: value
+    value: 30
+  - id: annual.income
+    kind: value
+    value: 120000
+  - id: other.debt
+    kind: value
+    value: 400
+    description: "Other monthly debt (car, student, etc.)"
+
+  - id: loan.amount
+    kind: formula
+    expr: "=home.price - down.payment"
+
+  - id: down.percent
+    kind: formula
+    expr: "=down.payment / home.price"
+
+  - id: ltv
+    kind: formula
+    expr: "=loan.amount / home.price"
+    description: "Loan-to-value ratio"
+
+  - id: monthly.rate
+    kind: formula
+    expr: "=(annual.rate_pct / 100) / 12"
+
+  - id: months
+    kind: formula
+    expr: "=term.years * 12"
+
+  - id: one_plus_r
+    kind: formula
+    expr: "=1 + monthly.rate"
+
+  - id: one_plus_r_n
+    kind: formula
+    expr: "=one_plus_r ** months"
+
+  - id: monthly.payment
+    kind: formula
+    expr: "=loan.amount * (monthly.rate * one_plus_r_n) / (one_plus_r_n - 1)"
+
+  - id: total.paid
+    kind: formula
+    expr: "=monthly.payment * months"
+
+  - id: total.interest
+    kind: formula
+    expr: "=total.paid - loan.amount"
+
+  - id: monthly.income
+    kind: formula
+    expr: "=annual.income / 12"
+
+  - id: dti.front
+    kind: formula
+    expr: "=monthly.payment / monthly.income"
+    description: "Front-end DTI (housing only)"
+
+  - id: dti.back
+    kind: formula
+    expr: "=(monthly.payment + other.debt) / monthly.income"
+    description: "Back-end DTI (housing + other debt)"
+
+  - id: dti.qualifies
+    kind: formula
+    expr: "=dti.back <= 0.43"
+    description: "Most lenders want back-end DTI ≤ 43%"
+
+  - id: down.qualifies
+    kind: formula
+    expr: "=down.percent >= 0.2"
+    description: "Most conventional loans want ≥ 20% down to avoid PMI"
+
+  - id: verdict
+    kind: formula
+    expr: "=dti.qualifies && down.qualifies ? 'approved' : (!dti.qualifies ? 'DTI too high' : 'need more down payment')"

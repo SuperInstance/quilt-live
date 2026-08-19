@@ -713,6 +713,7 @@ function readCells(lines, start) {
         if (!m) { i++; continue; }
         const k = m[1];
         let v = m[2].trim();
+        let brokeAtNextCell = false;
         if (v === '' || v === '|') {
           // block scalar (multi-line)
           i++;
@@ -722,7 +723,10 @@ function readCells(lines, start) {
             if (b === '' || b.startsWith('      ')) {
               block.push(b.replace(/^      /, ''));
               i++;
-            } else if (b.match(/^    \w+:/) || b.match(/^\s*-\s+id:/)) {
+            } else if (b.match(/^\s*-\s+id:/)) {
+              brokeAtNextCell = true;
+              break;
+            } else if (b.match(/^    \w+:/) || b.match(/^[A-Za-z_][\w-]*:/)) {
               break;
             } else {
               break;
@@ -745,7 +749,7 @@ function readCells(lines, start) {
           v = v.slice(1, -1);
         }
         cell[k] = v;
-        i++;
+        if (!brokeAtNextCell) i++;
       }
       cells.push(cell);
       continue;
@@ -774,18 +778,28 @@ function parseInlineList(v) {
 
 function compileFormula(expr, knownIds, selfId) {
   let body = expr.startsWith('=') ? expr.slice(1) : expr;
+  // First pass: substitute all bare cell ids with unique placeholders.
+  // This avoids the rewrite interfering with itself when the replacement
+  // contains a substring that matches another cell id.
   const sorted = [...knownIds].sort((a, b) => b.length - a.length);
+  const subs = new Map();
+  let nextPlaceholder = 0;
   for (const id of sorted) {
-    if (id === selfId) continue;  // Don't rewrite self-reference
+    if (id === selfId) continue;
     const safe = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Rewrite when id is used as a value (not followed by `(` and not preceded by .).
-    // This avoids breaking helper functions with the same name as cells.
     const re = new RegExp(`(?<![A-Za-z0-9_.])${safe}(?![A-Za-z0-9_(])`, 'g');
-    body = body.replace(re, `cells[${JSON.stringify(id)}]`);
+    const placeholder = `__Q${nextPlaceholder++}__`;
+    if (re.test(body)) {
+      subs.set(placeholder, `cells[${JSON.stringify(id)}]`);
+      // Re-create the regex since we used test() (lastIndex moves on /g).
+      const re2 = new RegExp(`(?<![A-Za-z0-9_.])${safe}(?![A-Za-z0-9_(])`, 'g');
+      body = body.replace(re2, placeholder);
+    }
   }
-  // Build function with both cells and helpers in scope. We avoid `with`
-  // by passing helpers as parameters and the cells map as the first param.
-  // The compiled body already references cells["..."] so `with` is redundant.
+  // Second pass: replace placeholders with the actual cells[...] access.
+  for (const [ph, replacement] of subs) {
+    body = body.split(ph).join(replacement);
+  }
   return new Function('cells', 'abs', 'min', 'max', 'clamp', 'caller',
     `return (${body});`);
 }
@@ -819,6 +833,15 @@ function evalFormula(cell, ctx, allCells) {
 
 async function evalProgram(cell, ctx, input, engine) {
   const code = cell.def.code || '';
+  // Pre-evaluate any formula/program dependencies so they're cached
+  // before the program runs. This is best-effort; we don't await any
+  // top-level await errors that aren't related to the dep itself.
+  for (const dep of cell.dependencies) {
+    const depCell = engine.cells.get(dep);
+    if (depCell && (depCell.def.kind === 'formula' || depCell.def.kind === 'program' || depCell.def.kind === 'value' || depCell.def.kind === 'sensor')) {
+      try { await engine.get(dep, ctx); } catch { /* ignore */ }
+    }
+  }
   try {
     const fn = new Function('runtime', 'input', 'caller',
       `return (async () => { ${code} })();`);
@@ -978,11 +1001,36 @@ class QuiltLite {
   loadSheet(sheet) {
     this.cells.clear();
     for (const def of sheet.cells) this.defineCell(def);
+    // First pass: register explicit deps.
+    for (const cell of this.cells.values()) {
+      for (const dep of (cell.def.deps || [])) this._addDep(cell.id, dep);
+    }
+    // Second pass: auto-detect formula deps from the expression.
     for (const cell of this.cells.values()) {
       if (cell.def.kind === 'formula' && cell.def.expr) {
         this._autoDetectDeps(cell);
       }
-      for (const dep of (cell.def.deps || [])) this._addDep(cell.id, dep);
+    }
+    // Third pass: auto-detect program deps from runtime.get('...') calls.
+    for (const cell of this.cells.values()) {
+      if (cell.def.kind === 'program' && cell.def.code) {
+        this._autoDetectProgramDeps(cell);
+      }
+    }
+  }
+
+  _autoDetectProgramDeps(cell) {
+    // Find all runtime.get("...") or runtime.get('...') or
+    // runtime.set("...", ...) or runtime.call("...", ...) calls.
+    const re = /runtime\.(get|set|call)\(\s*['"]([^'"]+)['"]/g;
+    const seen = new Set();
+    let m;
+    while ((m = re.exec(cell.def.code || '')) !== null) {
+      const id = m[2];
+      if (id === cell.id) continue;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (this.cells.has(id)) this._addDep(cell.id, id);
     }
   }
 

@@ -1,0 +1,40 @@
+# examples/bmi-calculator.yaml — Body Mass Index calculator.
+#
+# Set height (in cm) and weight (in kg). BMI is derived. The category
+# follows the standard WHO classification.
+#
+# Pattern: one derived ratio + categorical mapping.
+
+id: bmi
+title: "BMI calculator"
+description: "Height + weight → BMI + WHO category."
+version: 0.1.0
+cells:
+  - id: height_cm
+    kind: value
+    value: 175
+  - id: weight_kg
+    kind: value
+    value: 72
+
+  - id: height_m
+    kind: formula
+    expr: "=height_cm / 100"
+  - id: bmi
+    kind: formula
+    expr: "=weight_kg / (height_m * height_m)"
+
+  - id: category
+    kind: formula
+    expr: "=bmi < 18.5 ? 'underweight' : (bmi < 25 ? 'normal' : (bmi < 30 ? 'overweight' : 'obese'))"
+
+  - id: healthy_low
+    kind: formula
+    expr: "=18.5 * height_m * height_m"
+  - id: healthy_high
+    kind: formula
+    expr: "=25 * height_m * height_m"
+  - id: weight_to_lose_to_normal
+    kind: formula
+    expr: "=weight_kg - healthy_high"
+    description: "Negative if you're already in or below the normal range"

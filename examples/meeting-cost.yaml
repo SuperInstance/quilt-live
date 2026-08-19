@@ -1,0 +1,74 @@
+# examples/meeting-cost.yaml — Calculate the cost of a meeting.
+#
+# For each attendee, set their hourly rate. The total cost per hour
+# is the sum. The total cost is duration × rate × headcount.
+#
+# Pattern: per-item rate, summed cost, derived status.
+
+id: meeting
+title: "Meeting cost"
+description: "How much does this meeting cost? Per hour and total."
+version: 0.1.0
+cells:
+  - id: duration_minutes
+    kind: value
+    value: 60
+  - id: status_threshold
+    kind: value
+    value: 500
+    description: "If total cost > this, status is 'expensive'"
+
+  - id: attendee.alice.rate
+    kind: value
+    value: 150
+  - id: attendee.bob.rate
+    kind: value
+    value: 100
+  - id: attendee.carol.rate
+    kind: value
+    value: 175
+  - id: attendee.dan.rate
+    kind: value
+    value: 90
+
+  - id: rate.per_hour
+    kind: formula
+    expr: "=attendee.alice.rate + attendee.bob.rate + attendee.carol.rate + attendee.dan.rate"
+
+  - id: rate.per_minute
+    kind: formula
+    expr: "=rate.per_hour / 60"
+
+  - id: headcount
+    kind: formula
+    expr: "=4"
+    description: "Or count via formulas, but explicit is fine"
+
+  - id: cost.total
+    kind: formula
+    expr: "=rate.per_minute * duration_minutes"
+
+  - id: cost.per_attendee
+    kind: formula
+    expr: "=cost.total / headcount"
+
+  - id: cost.per_minute
+    kind: formula
+    expr: "=cost.total / duration_minutes"
+
+  - id: cost.if_30_min_shorter
+    kind: formula
+    expr: "=rate.per_minute * (duration_minutes - 30)"
+    description: "What you'd save by cutting 30 min"
+
+  - id: cost.savings
+    kind: formula
+    expr: "=cost.total - cost.if_30_min_shorter"
+
+  - id: status
+    kind: formula
+    expr: "=cost.total > status_threshold ? 'expensive' : (cost.total > status_threshold / 2 ? 'moderate' : 'cheap')"
+
+  - id: verdict
+    kind: formula
+    expr: "=cost.savings > cost.if_30_min_shorter ? 'cut it shorter' : 'could be worth it'"

@@ -1,0 +1,104 @@
+# examples/grade-calculator.yaml — Weighted grade calculator.
+#
+# Each category (homework, midterm, final) has a weight. Each
+# assignment has a score and a max. The category average, weighted
+# total, and letter grade are derived.
+#
+# Pattern: per-category aggregation, weighted average, categorical mapping.
+
+id: grades
+title: "Grade calculator"
+description: "Weighted categories, letter grade, what you need on the final."
+version: 0.1.0
+cells:
+  - id: weight.homework
+    kind: value
+    value: 0.3
+  - id: weight.midterm
+    kind: value
+    value: 0.3
+  - id: weight.final
+    kind: value
+    value: 0.4
+
+  - id: hw1.score
+    kind: value
+    value: 85
+  - id: hw1.max
+    kind: value
+    value: 100
+  - id: hw2.score
+    kind: value
+    value: 92
+  - id: hw2.max
+    kind: value
+    value: 100
+  - id: hw3.score
+    kind: value
+    value: 78
+  - id: hw3.max
+    kind: value
+    value: 100
+
+  - id: hw1.pct
+    kind: formula
+    expr: "=hw1.score / hw1.max"
+  - id: hw2.pct
+    kind: formula
+    expr: "=hw2.score / hw2.max"
+  - id: hw3.pct
+    kind: formula
+    expr: "=hw3.score / hw3.max"
+
+  - id: homework.average
+    kind: formula
+    expr: "=(hw1.pct + hw2.pct + hw3.pct) / 3"
+
+  - id: midterm.score
+    kind: value
+    value: 88
+  - id: midterm.max
+    kind: value
+    value: 100
+  - id: midterm.pct
+    kind: formula
+    expr: "=midterm.score / midterm.max"
+
+  - id: final.score
+    kind: value
+    value: 0
+    description: "Set to 0 until you take it"
+  - id: final.max
+    kind: value
+    value: 100
+  - id: final.pct
+    kind: formula
+    expr: "=final.score / final.max"
+
+  - id: current.grade
+    kind: formula
+    expr: "=homework.average * weight.homework + midterm.pct * weight.midterm + final.pct * weight.final"
+    description: "Currently includes a 0 for the final"
+
+  - id: projected.grade
+    kind: program
+    code: "const hw = runtime.get('homework.average').data; const mt = runtime.get('midterm.pct').data; const w = (hw * 0.3) + (mt * 0.3); return Math.round(w + 0.85 * 0.4 * 100);"
+    description: "Assuming 85% on the final (a B)"
+
+  - id: target.score
+    kind: value
+    value: 90
+    description: "Your target overall percent"
+
+  - id: needed_on_final
+    kind: program
+    code: "const target = runtime.get('target.score').data / 100; const hw = runtime.get('homework.average').data; const mt = runtime.get('midterm.pct').data; const w = (hw * 0.3) + (mt * 0.3); const needed = (target - w) / 0.4; return Math.round(needed * 100);"
+    description: "What you need on the final (as a percent) to hit your target"
+
+  - id: is_attainable
+    kind: program
+    code: "const n = runtime.get('needed_on_final').data; return n <= 100 && n >= 0;"
+
+  - id: letter
+    kind: formula
+    expr: "=current.grade >= 0.9 ? 'A' : (current.grade >= 0.8 ? 'B' : (current.grade >= 0.7 ? 'C' : (current.grade >= 0.6 ? 'D' : 'F')))"
