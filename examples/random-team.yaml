@@ -1,0 +1,23 @@
+id: random-team
+title: "Random team generator"
+description: "Split a list of people into N random teams"
+version: 0.1.0
+cells:
+  - id: people
+    kind: value
+    value: ["Alice", "Bob", "Carol", "Dave", "Eve", "Frank", "Grace", "Henry"]
+  - id: num_teams
+    kind: value
+    value: 3
+  - id: shuffled
+    kind: formula
+    expr: '[...people].sort(() => Math.random() - 0.5)'
+  - id: teams
+    kind: formula
+    expr: 'Array.from({length: num_teams}, (_, i) => shuffled.filter((_, j) => j % num_teams === i))'
+  - id: team_sizes
+    kind: formula
+    expr: "teams.map(t => t.length)"
+  - id: balanced
+    kind: formula
+    expr: "Math.max(...team_sizes) - Math.min(...team_sizes) <= 1"

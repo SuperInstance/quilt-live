@@ -1,0 +1,33 @@
+id: temperature-alerts
+title: "Weather alerts"
+description: "Multiple thresholds for a temperature reading"
+version: 0.1.0
+cells:
+  - id: temp_c
+    kind: value
+    value: 22
+  - id: temp_f
+    kind: formula
+    expr: "temp_c * 1.8 + 32"
+  - id: feels_like
+    kind: formula
+    expr: "temp_c + (humidity - 50) * 0.05"
+  - id: humidity
+    kind: value
+    value: 50
+  - id: freeze_alert
+    kind: listener
+    watch: temp_c
+    condition: "temp_c <= 0"
+    action: 'console.log("❄️  Freezing!")'
+  - id: heat_alert
+    kind: listener
+    watch: temp_c
+    condition: "temp_c >= 30"
+    action: 'console.log("🔥 Heat warning!")'
+  - id: comfort
+    kind: formula
+    expr: 'feels_like < 10 ? "cold" : (feels_like < 20 ? "cool" : (feels_like < 28 ? "comfortable" : "warm"))'
+  - id: clothing
+    kind: formula
+    expr: 'feels_like < 5 ? "Heavy coat" : (feels_like < 15 ? "Jacket" : (feels_like < 25 ? "Long sleeves" : "T-shirt"))'

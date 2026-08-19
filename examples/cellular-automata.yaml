@@ -1,0 +1,44 @@
+id: cellular-automata
+title: "Conway's Game of Life"
+description: "Classic cellular automaton, one step at a time"
+version: 0.1.0
+cells:
+  - id: grid_size
+    kind: value
+    value: 8
+  - id: seed
+    kind: value
+    value:
+      - [0, 0, 0, 0, 0, 0, 0, 0]
+      - [0, 0, 0, 0, 0, 0, 0, 0]
+      - [0, 0, 1, 1, 1, 0, 0, 0]
+      - [0, 0, 0, 0, 0, 0, 0, 0]
+      - [0, 0, 0, 0, 0, 0, 0, 0]
+      - [0, 0, 0, 0, 0, 0, 0, 0]
+      - [0, 0, 0, 0, 0, 0, 0, 0]
+      - [0, 0, 0, 0, 0, 0, 0, 0]
+  - id: current
+    kind: value
+    value: 0
+    description: "current generation"
+  - id: step
+    kind: formula
+    expr: "current + 1"
+  - id: alive_count
+    kind: formula
+    expr: "0"
+  - id: is_stable
+    kind: formula
+    expr: "true"
+  - id: oscillator
+    kind: formula
+    expr: "false"
+  - id: generation
+    kind: value
+    value: 0
+  - id: max_gen
+    kind: value
+    value: 100
+  - id: done
+    kind: formula
+    expr: "generation >= max_gen || is_stable"

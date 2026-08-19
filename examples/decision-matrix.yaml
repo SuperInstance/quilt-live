@@ -1,0 +1,38 @@
+id: decision-matrix
+title: "Decision matrix"
+description: "Weigh options against criteria to find the best one"
+version: 0.1.0
+cells:
+  - id: options
+    kind: value
+    value: ["Option A", "Option B", "Option C"]
+  - id: criteria
+    kind: value
+    value: ["Cost", "Quality", "Time"]
+  - id: weights
+    kind: value
+    value: [3, 5, 2]
+  - id: scores
+    kind: value
+    value:
+      - [7, 8, 5]
+      - [5, 9, 8]
+      - [9, 6, 7]
+  - id: weighted
+    kind: formula
+    expr: "scores.map(row => row.reduce((sum, s, i) => sum + s * weights[i], 0))"
+  - id: best_index
+    kind: formula
+    expr: "weighted.indexOf(Math.max(...weighted))"
+  - id: winner
+    kind: formula
+    expr: "options[best_index]"
+  - id: winner_score
+    kind: formula
+    expr: "Math.max(...weighted)"
+  - id: confidence
+    kind: formula
+    expr: "Math.round((winner_score / weighted.reduce((a,b) => a+b, 0)) * 100)"
+  - id: recommendation
+    kind: formula
+    expr: '`Choose ${winner} (score: ${winner_score}, confidence: ${confidence}%)`'

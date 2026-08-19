@@ -1,0 +1,33 @@
+id: quote-of-the-day
+title: "Quote of the day"
+description: "A different quote each day, with author lookup"
+version: 0.1.0
+cells:
+  - id: quotes
+    kind: value
+    value:
+      - { text: "The best way to predict the future is to invent it.", author: "Alan Kay" }
+      - { text: "Simplicity is the ultimate sophistication.", author: "Leonardo da Vinci" }
+      - { text: "Programs must be written for people to read.", author: "Hal Abelson" }
+      - { text: "The cell is the universal IO.", author: "Quilt" }
+      - { text: "Make it work, make it right, make it fast.", author: "Kent Beck" }
+      - { text: "Premature optimization is the root of all evil.", author: "Donald Knuth" }
+      - { text: "First, solve the problem. Then, write the code.", author: "John Johnson" }
+  - id: today_index
+    kind: formula
+    expr: "Math.floor(Date.now() / 86400000) % quotes.length"
+  - id: today_quote
+    kind: formula
+    expr: "quotes[today_index].text"
+  - id: today_author
+    kind: formula
+    expr: "quotes[today_index].author"
+  - id: char_count
+    kind: formula
+    expr: "today_quote.length"
+  - id: word_count
+    kind: formula
+    expr: "today_quote.split(' ').length"
+  - id: formatted
+    kind: formula
+    expr: '`"${today_quote}"\\n  — ${today_author}`'

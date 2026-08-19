@@ -1,0 +1,42 @@
+id: launch-countdown
+title: "Launch countdown"
+description: "Countdown to a specific date with days, hours, minutes, seconds"
+version: 0.1.0
+cells:
+  - id: target_date
+    kind: value
+    value: "2026-12-31T00:00:00"
+  - id: now
+    kind: sensor
+    source: timer
+    interval_ms: 1000
+    default: 0
+  - id: target_ms
+    kind: formula
+    expr: "new Date(target_date).getTime()"
+  - id: diff_ms
+    kind: formula
+    expr: "target_ms - now"
+  - id: is_future
+    kind: formula
+    expr: "diff_ms > 0"
+  - id: days
+    kind: formula
+    expr: "Math.floor(diff_ms / 86400000)"
+  - id: hours
+    kind: formula
+    expr: "Math.floor((diff_ms % 86400000) / 3600000)"
+  - id: minutes
+    kind: formula
+    expr: "Math.floor((diff_ms % 3600000) / 60000)"
+  - id: seconds
+    kind: formula
+    expr: "Math.floor((diff_ms % 60000) / 1000)"
+  - id: display
+    kind: formula
+    expr: 'is_future ? `${days}d ${hours}h ${minutes}m ${seconds}s` : "🚀 Launched!"'
+  - id: alert
+    kind: listener
+    watch: is_future
+    condition: "is_future === false"
+    action: 'console.log("🎉 Launch time!")'

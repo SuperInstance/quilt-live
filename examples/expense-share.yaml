@@ -1,0 +1,38 @@
+id: expense-share
+title: "Roommate expenses"
+description: "Track shared expenses, who owes whom, settle up"
+version: 0.1.0
+cells:
+  - id: people
+    kind: value
+    value: ["Alice", "Bob", "Carol"]
+  - id: expenses
+    kind: value
+    value:
+      - { payer: "Alice", amount: 120, description: "Groceries" }
+      - { payer: "Bob", amount: 80, description: "Utilities" }
+      - { payer: "Carol", amount: 60, description: "Internet" }
+  - id: total
+    kind: formula
+    expr: "expenses.reduce((sum, e) => sum + e.amount, 0)"
+  - id: per_person
+    kind: formula
+    expr: "total / people.length"
+  - id: paid_by
+    kind: formula
+    expr: "people.map(p => ({ person: p, paid: expenses.filter(e => e.payer === p).reduce((s, e) => s + e.amount, 0) }))"
+  - id: balances
+    kind: formula
+    expr: "paid_by.map(p => ({ person: p.person, balance: p.paid - per_person }))"
+  - id: debtors
+    kind: formula
+    expr: "balances.filter(b => b.balance < -0.01).map(b => ({ ...b, owes: -b.balance }))"
+  - id: creditors
+    kind: formula
+    expr: "balances.filter(b => b.balance > 0.01)"
+  - id: settlements
+    kind: formula
+    expr: "debtors.map(d => { const c = creditors[0]; return `${d.person} owes ${c.person} $${Math.min(d.owes, c.balance).toFixed(2)}` })"
+  - id: summary
+    kind: formula
+    expr: '`Total: $${total.toFixed(2)} ($${per_person.toFixed(2)}/person)\\n${settlements.join("\\n")}`'

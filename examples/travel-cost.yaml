@@ -1,0 +1,47 @@
+id: travel-cost
+title: "Travel cost estimator"
+description: "Estimate total cost of a trip from segments"
+version: 0.1.0
+cells:
+  - id: flight_cost
+    kind: value
+    value: 600
+  - id: hotel_per_night
+    kind: value
+    value: 120
+  - id: num_nights
+    kind: value
+    value: 5
+  - id: food_per_day
+    kind: value
+    value: 50
+  - id: num_days
+    kind: value
+    value: 6
+  - id: transport_per_day
+    kind: value
+    value: 20
+  - id: activities
+    kind: value
+    value: 200
+  - id: misc
+    kind: value
+    value: 100
+  - id: hotel_total
+    kind: formula
+    expr: "hotel_per_night * num_nights"
+  - id: food_total
+    kind: formula
+    expr: "food_per_day * num_days"
+  - id: transport_total
+    kind: formula
+    expr: "transport_per_day * num_days"
+  - id: total
+    kind: formula
+    expr: "flight_cost + hotel_total + food_total + transport_total + activities + misc"
+  - id: per_day
+    kind: formula
+    expr: "total / num_days"
+  - id: budget_warning
+    kind: formula
+    expr: 'per_day > 200 ? "⚠️  Expensive trip" : (per_day > 100 ? "Moderate" : "Budget-friendly")'

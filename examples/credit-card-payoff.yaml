@@ -1,0 +1,42 @@
+id: credit-card-payoff
+title: "Credit card payoff"
+description: "How long to pay off a balance with monthly payments"
+version: 0.1.0
+cells:
+  - id: balance
+    kind: value
+    value: 5000
+  - id: apr
+    kind: value
+    value: 0.18
+    description: "Annual percentage rate"
+  - id: monthly_payment
+    kind: value
+    value: 200
+  - id: monthly_rate
+    kind: formula
+    expr: "apr / 12"
+  - id: min_payment
+    kind: formula
+    expr: "balance * monthly_rate + 25"
+  - id: feasible
+    kind: formula
+    expr: "monthly_payment > balance * monthly_rate"
+  - id: months
+    kind: formula
+    expr: "Math.ceil(-Math.log(1 - balance * monthly_rate / monthly_payment) / Math.log(1 + monthly_rate))"
+  - id: total_paid
+    kind: formula
+    expr: "months * monthly_payment"
+  - id: interest_paid
+    kind: formula
+    expr: "total_paid - balance"
+  - id: years
+    kind: formula
+    expr: "(months / 12).toFixed(1)"
+  - id: warning
+    kind: formula
+    expr: 'feasible ? `Pay off in ${years} years, $${interest_paid.toFixed(0)} interest` : "Payment too low — interest grows faster than you pay"'
+  - id: months_saved_if_300
+    kind: formula
+    expr: "Math.max(0, months - Math.ceil(-Math.log(1 - balance * monthly_rate / 300) / Math.log(1 + monthly_rate)))"

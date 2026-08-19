@@ -1,0 +1,46 @@
+id: distance-calculator
+title: "Haversine distance"
+description: "Distance between two lat/lon points, in km or miles"
+version: 0.1.0
+cells:
+  - id: lat1
+    kind: value
+    value: 37.7749
+    description: "San Francisco"
+  - id: lon1
+    kind: value
+    value: -122.4194
+  - id: lat2
+    kind: value
+    value: 40.7128
+    description: "New York"
+  - id: lon2
+    kind: value
+    value: -74.0060
+  - id: R
+    kind: value
+    value: 6371
+  - id: to_rad
+    kind: formula
+    expr: "x => x * Math.PI / 180"
+  - id: dlat
+    kind: formula
+    expr: "to_rad(lat2 - lat1)"
+  - id: dlon
+    kind: formula
+    expr: "to_rad(lon2 - lon1)"
+  - id: a
+    kind: formula
+    expr: "Math.sin(dlat/2) ** 2 + Math.cos(to_rad(lat1)) * Math.cos(to_rad(lat2)) * Math.sin(dlon/2) ** 2"
+  - id: c
+    kind: formula
+    expr: "2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a))"
+  - id: distance_km
+    kind: formula
+    expr: "R * c"
+  - id: distance_miles
+    kind: formula
+    expr: "distance_km * 0.621371"
+  - id: flight_hours
+    kind: formula
+    expr: "distance_km / 800"

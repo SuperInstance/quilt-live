@@ -1,0 +1,34 @@
+id: queue-simulator
+title: "Queueing theory"
+description: "M/M/1 queue simulation: arrival rate vs service rate"
+version: 0.1.0
+cells:
+  - id: arrival_rate
+    kind: value
+    value: 5
+    description: "customers per minute"
+  - id: service_rate
+    kind: value
+    value: 7
+    description: "customers per minute"
+  - id: utilization
+    kind: formula
+    expr: "arrival_rate / service_rate"
+  - id: stable
+    kind: formula
+    expr: "utilization < 1"
+  - id: avg_queue_length
+    kind: formula
+    expr: "(utilization ** 2) / (1 - utilization)"
+  - id: avg_wait_minutes
+    kind: formula
+    expr: "utilization / (service_rate * (1 - utilization))"
+  - id: avg_total_time
+    kind: formula
+    expr: "1 / (service_rate - arrival_rate)"
+  - id: status
+    kind: formula
+    expr: 'stable ? (utilization < 0.7 ? "Healthy" : (utilization < 0.9 ? "Busy" : "Overloaded")) : "Unstable - customers piling up!"'
+  - id: recommendation
+    kind: formula
+    expr: 'utilization > 0.85 ? "Add another server" : "System is healthy"'

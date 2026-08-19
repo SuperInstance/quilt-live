@@ -1,0 +1,33 @@
+id: mood-tracker
+title: "Mood tracker"
+description: "Log your mood, see patterns over time"
+version: 0.1.0
+cells:
+  - id: today
+    kind: value
+    value: ""
+  - id: mood_now
+    kind: value
+    value: 7
+    description: "Rate from 1 (awful) to 10 (amazing)"
+  - id: energy_now
+    kind: value
+    value: 6
+  - id: notes
+    kind: value
+    value: "Feeling good today"
+  - id: history
+    kind: value
+    value: []
+  - id: weekly_avg
+    kind: formula
+    expr: "0"
+  - id: trend
+    kind: formula
+    expr: '"stable"'
+  - id: status
+    kind: formula
+    expr: 'mood_now >= 8 ? "great" : (mood_now >= 5 ? "okay" : "low")'
+  - id: suggestion
+    kind: formula
+    expr: 'status === "great" ? "Keep doing what you\'re doing" : (status === "okay" ? "Try a 5-min walk" : "Talk to someone you trust")'

@@ -1,0 +1,29 @@
+id: circle-calculator
+title: "Circle calculator"
+description: "Compute area, circumference, diameter from any input"
+version: 0.1.0
+cells:
+  - id: radius
+    kind: value
+    value: 5
+  - id: diameter
+    kind: formula
+    expr: "radius * 2"
+  - id: circumference
+    kind: formula
+    expr: "2 * Math.PI * radius"
+  - id: area
+    kind: formula
+    expr: "Math.PI * radius ** 2"
+  - id: surface_area_sphere
+    kind: formula
+    expr: "4 * Math.PI * radius ** 2"
+  - id: volume_sphere
+    kind: formula
+    expr: "(4/3) * Math.PI * radius ** 3"
+  - id: degrees_to_radians
+    kind: formula
+    expr: "Math.PI / 180"
+  - id: arc_length_60
+    kind: formula
+    expr: "circumference / 6"

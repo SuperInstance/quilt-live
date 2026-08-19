@@ -1,0 +1,30 @@
+id: word-of-the-day
+title: "Word of the day"
+description: "Random word + definition + a quiz"
+version: 0.1.0
+cells:
+  - id: words
+    kind: value
+    value: ["ephemeral", "ubiquitous", "mellifluous", "serendipity", "petrichor", "limerence", "sonder"]
+  - id: today
+    kind: formula
+    expr: "words[Math.floor(Date.now() / 86400000) % words.length]"
+  - id: definition
+    kind: value
+    value:
+      ephemeral: "lasting for a very short time"
+      ubiquitous: "present, appearing, or found everywhere"
+      mellifluous: "sweet or musical; pleasant to hear"
+      serendipity: "the occurrence of events by chance in a happy way"
+      petrichor: "the earthy scent produced when rain falls on dry soil"
+      limerence: "the state of being infatuated with another person"
+      sonder: "the realization that each random passerby is living a life as vivid and complex as your own"
+  - id: todays_def
+    kind: formula
+    expr: "definition[today]"
+  - id: first_letter
+    kind: formula
+    expr: "today[0].toUpperCase()"
+  - id: length
+    kind: formula
+    expr: "today.length"

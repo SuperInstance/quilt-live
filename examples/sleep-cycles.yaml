@@ -1,0 +1,32 @@
+id: sleep-cycles
+title: "Sleep cycle calculator"
+description: "Best times to wake up based on 90-min sleep cycles"
+version: 0.1.0
+cells:
+  - id: bedtime_hour
+    kind: value
+    value: 23
+  - id: bedtime_minute
+    kind: value
+    value: 0
+  - id: fall_asleep_minutes
+    kind: value
+    value: 15
+  - id: cycle_length
+    kind: value
+    value: 90
+  - id: cycles
+    kind: value
+    value: [3, 4, 5, 6]
+  - id: actual_sleep_start
+    kind: formula
+    expr: "bedtime_hour * 60 + bedtime_minute + fall_asleep_minutes"
+  - id: wake_options
+    kind: formula
+    expr: "cycles.map(c => { const minutes = actual_sleep_start + c * cycle_length; const h = Math.floor(minutes / 60) % 24; const m = minutes % 60; return { cycles: c, hour: h, minute: m, display: `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`, sleep_hours: c * 1.5 + fall_asleep_minutes/60 }; })"
+  - id: best
+    kind: formula
+    expr: "wake_options[1]"
+  - id: display
+    kind: formula
+    expr: 'wake_options.map(o => `${o.cycles} cycles → wake at ${o.display} (${o.sleep_hours.toFixed(1)}h sleep)`).join("\\n")'

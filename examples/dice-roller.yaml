@@ -1,73 +1,44 @@
-# examples/dice-roller.yaml — Roll dice, get the total and a histogram.
-#
-# The "roll" program cell uses runtime.set to push the result into
-# a value cell, and the totals are derived. Each roll records the
-# latest values; the count tracks how many rolls you've done.
-#
-# Pattern: program cell for randomness, value cell for state, formulas
-# to aggregate.
-
-id: dice
-title: "Dice roller"
-description: "Roll any number of any-sided dice. Total + history."
+id: dice-roller
+title: "Dice roller (D&D 5e stats)"
+description: "Roll 4d6 drop lowest, 6 times, for character stats"
 version: 0.1.0
 cells:
-  - id: config.count
-    kind: value
-    value: 3
-  - id: config.sides
-    kind: value
-    value: 6
-  - id: config.bonus
-    kind: value
-    value: 2
-
-  - id: state.last_roll
+  - id: roll_one
+    kind: formula
+    expr: "Array.from({length: 4}, () => Math.floor(Math.random() * 6) + 1).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0)"
+  - id: stat_1
     kind: value
     value: 0
-    description: "Result of the most recent roll (total)"
-  - id: state.last_individual
-    kind: value
-    value: []
-    description: "Individual die results from the most recent roll"
-  - id: state.roll_count
+  - id: stat_2
     kind: value
     value: 0
-  - id: state.highest_ever
+  - id: stat_3
     kind: value
     value: 0
-
-  - id: roll
-    kind: program
-    code: |
-      const count = runtime.get("config.count").data || 1;
-      const sides = runtime.get("config.sides").data || 6;
-      const bonus = runtime.get("config.bonus").data || 0;
-      const individual = [];
-      for (let i = 0; i < count; i++) {
-        individual.push(1 + Math.floor(Math.random() * sides));
-      }
-      const total = individual.reduce((a, b) => a + b, 0) + bonus;
-      await runtime.set("state.last_individual", individual);
-      await runtime.set("state.last_roll", total);
-      await runtime.set("state.roll_count", (runtime.get("state.roll_count").data || 0) + 1);
-      if (total > (runtime.get("state.highest_ever").data || 0)) {
-        await runtime.set("state.highest_ever", total);
-      }
-      return { total, individual, bonus };
-
-  - id: stats.possible_min
+  - id: stat_4
+    kind: value
+    value: 0
+  - id: stat_5
+    kind: value
+    value: 0
+  - id: stat_6
+    kind: value
+    value: 0
+  - id: total
     kind: formula
-    expr: "=config.count + config.bonus"
-  - id: stats.possible_max
+    expr: "stat_1 + stat_2 + stat_3 + stat_4 + stat_5 + stat_6"
+  - id: average
     kind: formula
-    expr: "=config.count * config.sides + config.bonus"
-  - id: stats.possible_avg
+    expr: "(total / 6).toFixed(1)"
+  - id: highest
     kind: formula
-    expr: "=(stats.possible_min + stats.possible_max) / 2"
-  - id: stats.last_was_crit
+    expr: "Math.max(stat_1, stat_2, stat_3, stat_4, stat_5, stat_6)"
+  - id: lowest
     kind: formula
-    expr: "=state.last_roll === stats.possible_max"
-  - id: stats.last_was_fumble
+    expr: "Math.min(stat_1, stat_2, stat_3, stat_4, stat_5, stat_6)"
+  - id: modifier
     kind: formula
-    expr: "=state.last_roll === stats.possible_min"
+    expr: "Math.floor((stat - 10) / 2)"
+  - id: quality
+    kind: formula
+    expr: 'average >= 14 ? "Heroic" : (average >= 12 ? "Strong" : (average >= 10 ? "Average" : "Weak"))'

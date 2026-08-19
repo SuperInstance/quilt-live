@@ -1,0 +1,47 @@
+id: grammar-checker
+title: "Text stats"
+description: "Word count, sentence count, reading time, complexity"
+version: 0.1.0
+cells:
+  - id: text
+    kind: value
+    value: "The quick brown fox jumps over the lazy dog. This is a sample paragraph for analysis. It contains multiple sentences, each with its own complexity. Try replacing this with your own text."
+  - id: char_count
+    kind: formula
+    expr: "text.length"
+  - id: char_count_no_spaces
+    kind: formula
+    expr: "text.replace(/\\s/g, '').length"
+  - id: words
+    kind: formula
+    expr: "text.split(/\\s+/).filter(w => w.length > 0)"
+  - id: word_count
+    kind: formula
+    expr: "words.length"
+  - id: unique_words
+    kind: formula
+    expr: "[...new Set(words.map(w => w.toLowerCase()))].length"
+  - id: sentences
+    kind: formula
+    expr: "text.split(/[.!?]+/).filter(s => s.trim().length > 0)"
+  - id: sentence_count
+    kind: formula
+    expr: "sentences.length"
+  - id: avg_word_length
+    kind: formula
+    expr: "(words.reduce((s, w) => s + w.length, 0) / word_count).toFixed(1)"
+  - id: avg_sentence_length
+    kind: formula
+    expr: "(word_count / sentence_count).toFixed(1)"
+  - id: reading_time_min
+    kind: formula
+    expr: "Math.ceil(word_count / 200)"
+  - id: speaking_time_min
+    kind: formula
+    expr: "Math.ceil(word_count / 130)"
+  - id: complexity
+    kind: formula
+    expr: 'avg_sentence_length > 25 ? "Complex" : (avg_sentence_length > 15 ? "Moderate" : "Simple")'
+  - id: grade_level
+    kind: formula
+    expr: "Math.max(1, Math.round(0.39 * avg_sentence_length + 11.8 * (unique_words / word_count * 100) - 15.59))"

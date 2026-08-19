@@ -1,0 +1,42 @@
+id: elo-rating
+title: "Elo rating"
+description: "Calculate Elo rating changes for a match"
+version: 0.1.0
+cells:
+  - id: rating_a
+    kind: value
+    value: 1500
+  - id: rating_b
+    kind: value
+    value: 1500
+  - id: k_factor
+    kind: value
+    value: 32
+  - id: score_a
+    kind: value
+    value: 1
+    description: "1 = win, 0.5 = draw, 0 = loss"
+  - id: expected_a
+    kind: formula
+    expr: "1 / (1 + Math.pow(10, (rating_b - rating_a) / 400))"
+  - id: expected_b
+    kind: formula
+    expr: "1 - expected_a"
+  - id: score_b
+    kind: formula
+    expr: "1 - score_a"
+  - id: new_rating_a
+    kind: formula
+    expr: "Math.round(rating_a + k_factor * (score_a - expected_a))"
+  - id: new_rating_b
+    kind: formula
+    expr: "Math.round(rating_b + k_factor * (score_b - expected_b))"
+  - id: change_a
+    kind: formula
+    expr: "new_rating_a - rating_a"
+  - id: change_b
+    kind: formula
+    expr: "new_rating_b - rating_b"
+  - id: summary
+    kind: formula
+    expr: '`Player A: ${rating_a} → ${new_rating_a} (${change_a >= 0 ? "+" : ""}${change_a})\\nPlayer B: ${rating_b} → ${new_rating_b} (${change_b >= 0 ? "+" : ""}${change_b})`'

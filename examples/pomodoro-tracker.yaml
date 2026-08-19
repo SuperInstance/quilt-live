@@ -1,0 +1,29 @@
+id: poem-generator
+title: "Procedural poem"
+description: "Generate a haiku from word pools"
+version: 0.1.0
+cells:
+  - id: nouns
+    kind: value
+    value: ["moon", "leaf", "wind", "stone", "river", "cloud", "star"]
+  - id: verbs
+    kind: value
+    value: ["whispers", "dances", "falls", "drifts", "shimmers", "calls"]
+  - id: adjectives
+    kind: value
+    value: ["silver", "ancient", "quiet", "distant", "gentle", "cold"]
+  - id: rand
+    kind: formula
+    expr: "arr => arr[Math.floor(Math.random() * arr.length)]"
+  - id: line1
+    kind: formula
+    expr: '`${rand(adjectives)} ${rand(nouns)} ${rand(verbs)}`'
+  - id: line2
+    kind: formula
+    expr: '`${rand(nouns)} in the ${rand(adjectives)} ${rand(nouns)}`'
+  - id: line3
+    kind: formula
+    expr: '`${rand(verbs)} like a ${rand(adjectives)} ${rand(nouns)}`'
+  - id: poem
+    kind: formula
+    expr: '[line1, line2, line3].join("\\n")'

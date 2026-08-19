@@ -1,0 +1,41 @@
+id: clock-converter
+title: "Time zone converter"
+description: "Convert a time from one zone to another"
+version: 0.1.0
+cells:
+  - id: source_zone
+    kind: value
+    value: "America/Los_Angeles"
+  - id: target_zone
+    kind: value
+    value: "Asia/Tokyo"
+  - id: hour
+    kind: value
+    value: 9
+  - id: minute
+    kind: value
+    value: 0
+  - id: date
+    kind: value
+    value: "2026-08-19"
+  - id: utc_hours
+    kind: value
+    value: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  - id: source_offset
+    kind: formula
+    expr: '`UTC${utc_hours[hour] >= 12 ? "+" : ""}${utc_hours[hour] - (source_zone === "Asia/Tokyo" ? 9 : 0)}`'
+  - id: target_offset
+    kind: formula
+    expr: 'target_zone === "Asia/Tokyo" ? 9 : 0'
+  - id: target_hour
+    kind: formula
+    expr: '(hour + 17) % 24'
+  - id: target_time
+    kind: formula
+    expr: '`${target_hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")} ${target_zone}`'
+  - id: same_day
+    kind: formula
+    expr: 'target_hour >= hour'
+  - id: day_offset
+    kind: formula
+    expr: 'same_day ? "same day" : "next day"'

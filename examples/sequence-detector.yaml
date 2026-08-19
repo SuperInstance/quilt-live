@@ -1,0 +1,47 @@
+id: sequence-detector
+title: "Linear regression"
+description: "Fit a line to a small dataset, predict the next point"
+version: 0.1.0
+cells:
+  - id: xs
+    kind: value
+    value: [1, 2, 3, 4, 5, 6, 7, 8]
+  - id: ys
+    kind: value
+    value: [2.1, 3.9, 6.2, 7.8, 10.1, 12.0, 14.1, 15.9]
+  - id: n
+    kind: formula
+    expr: "xs.length"
+  - id: mean_x
+    kind: formula
+    expr: "xs.reduce((a, b) => a + b, 0) / n"
+  - id: mean_y
+    kind: formula
+    expr: "ys.reduce((a, b) => a + b, 0) / n"
+  - id: ss_xy
+    kind: formula
+    expr: "xs.reduce((sum, x, i) => sum + (x - mean_x) * (ys[i] - mean_y), 0)"
+  - id: ss_xx
+    kind: formula
+    expr: "xs.reduce((sum, x) => sum + (x - mean_x) ** 2, 0)"
+  - id: slope
+    kind: formula
+    expr: "ss_xy / ss_xx"
+  - id: intercept
+    kind: formula
+    expr: "mean_y - slope * mean_x"
+  - id: predict
+    kind: formula
+    expr: "x => slope * x + intercept"
+  - id: next_x
+    kind: value
+    value: 9
+  - id: next_y
+    kind: formula
+    expr: "predict(next_x)"
+  - id: r_squared
+    kind: formula
+    expr: "ss_xy ** 2 / (ss_xx * ys.reduce((sum, y, i) => sum + (y - mean_y) ** 2, 0))"
+  - id: equation
+    kind: formula
+    expr: '`y = ${slope.toFixed(2)}x + ${intercept.toFixed(2)} (R² = ${r_squared.toFixed(3)})`'

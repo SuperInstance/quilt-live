@@ -1,0 +1,29 @@
+id: binary-converter
+title: "Number base converter"
+description: "Convert between binary, octal, decimal, hex"
+version: 0.1.0
+cells:
+  - id: input_decimal
+    kind: value
+    value: 42
+  - id: binary
+    kind: formula
+    expr: "input_decimal.toString(2)"
+  - id: octal
+    kind: formula
+    expr: "input_decimal.toString(8)"
+  - id: hex
+    kind: formula
+    expr: "input_decimal.toString(16).toUpperCase()"
+  - id: bit_count
+    kind: formula
+    expr: "binary.length"
+  - id: is_power_of_two
+    kind: formula
+    expr: "input_decimal > 0 && (input_decimal & (input_decimal - 1)) === 0"
+  - id: parity
+    kind: formula
+    expr: 'input_decimal % 2 === 0 ? "even" : "odd"'
+  - id: byte_view
+    kind: formula
+    expr: 'binary.padStart(8, "0")'

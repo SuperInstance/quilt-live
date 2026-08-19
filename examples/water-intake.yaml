@@ -1,0 +1,46 @@
+id: water-intake
+title: "Water intake tracker"
+description: "Log glasses, hit daily goal, see weekly chart"
+version: 0.1.0
+cells:
+  - id: glass_size_ml
+    kind: value
+    value: 250
+  - id: goal_glasses
+    kind: value
+    value: 8
+  - id: today_count
+    kind: value
+    value: 0
+  - id: week
+    kind: value
+    value: [0, 0, 0, 0, 0, 0, 0]
+  - id: week_total
+    kind: formula
+    expr: "week.reduce((a,b) => a+b, 0)"
+  - id: week_avg
+    kind: formula
+    expr: "week_total / 7"
+  - id: today_ml
+    kind: formula
+    expr: "today_count * glass_size_ml"
+  - id: goal_ml
+    kind: formula
+    expr: "goal_glasses * glass_size_ml"
+  - id: percent
+    kind: formula
+    expr: "(today_count / goal_glasses) * 100"
+  - id: remaining
+    kind: formula
+    expr: "Math.max(0, goal_glasses - today_count)"
+  - id: status
+    kind: formula
+    expr: 'today_count >= goal_glasses ? "✓ Goal met!" : `${remaining} more to go`'
+  - id: chart
+    kind: formula
+    expr: 'week.map((c, i) => `${"MTWTFSS"[i]}: ${"█".repeat(c)}${"·".repeat(Math.max(0, goal_glasses - c))} ${c}`).join("\\n")'
+  - id: goal_met_alert
+    kind: listener
+    watch: today_count
+    condition: "today_count === goal_glasses"
+    action: 'console.log("💧 Daily water goal met!")'

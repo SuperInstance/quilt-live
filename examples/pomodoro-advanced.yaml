@@ -1,0 +1,43 @@
+id: pomodoro-advanced
+title: "Pomodoro with stats"
+description: "Work/break timer with session count and total focus time"
+version: 0.1.0
+cells:
+  - id: timer_seconds
+    kind: value
+    value: 0
+  - id: is_running
+    kind: value
+    value: false
+  - id: is_break
+    kind: value
+    value: false
+  - id: work_duration
+    kind: value
+    value: 25
+  - id: break_duration
+    kind: value
+    value: 5
+  - id: current_duration
+    kind: formula
+    expr: "is_break ? break_duration : work_duration"
+  - id: progress
+    kind: formula
+    expr: "timer_seconds / (current_duration * 60)"
+  - id: sessions_completed
+    kind: value
+    value: 0
+  - id: total_focus_minutes
+    kind: formula
+    expr: "sessions_completed * work_duration"
+  - id: display
+    kind: formula
+    expr: '`${Math.floor(timer_seconds/60).toString().padStart(2,"0")}:${(timer_seconds%60).toString().padStart(2,"0")}`'
+  - id: state
+    kind: formula
+    expr: 'is_running ? (is_break ? "Break" : "Work") : "Paused"'
+  - id: alert
+    kind: listener
+    watch: sessions_completed
+    condition: "true"
+    action: 'console.log("🍅 Pomodoro complete!")'

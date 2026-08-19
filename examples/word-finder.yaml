@@ -1,0 +1,26 @@
+id: word-finder
+title: "Anagram solver"
+description: "Find all anagrams of a word in a dictionary"
+version: 0.1.0
+cells:
+  - id: dictionary
+    kind: value
+    value: ["listen", "silent", "enlist", "hello", "tacos", "soact", "act", "cat", "tar", "rat", "art", "team", "meat", "tame", "mate", "meta", "stop", "pots", "post", "spot", "tops"]
+  - id: input_word
+    kind: value
+    value: "listen"
+  - id: sorted_letters
+    kind: formula
+    expr: "input_word.toLowerCase().split('').sort().join('')"
+  - id: matches
+    kind: formula
+    expr: "dictionary.filter(w => w.length === input_word.length && w.toLowerCase().split('').sort().join('') === sorted_letters)"
+  - id: count
+    kind: formula
+    expr: "matches.length"
+  - id: has_anagram
+    kind: formula
+    expr: "count > 1"
+  - id: primary
+    kind: formula
+    expr: "matches[0]"

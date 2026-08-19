@@ -1,0 +1,26 @@
+id: love-calculator
+title: "Compatibility score"
+description: "Toy compatibility score from two names (for fun)"
+version: 0.1.0
+cells:
+  - id: name1
+    kind: value
+    value: "Alice"
+  - id: name2
+    kind: value
+    value: "Bob"
+  - id: combined
+    kind: formula
+    expr: "(name1 + name2).toLowerCase()"
+  - id: char_sum
+    kind: formula
+    expr: "combined.split('').reduce((sum, c) => sum + c.charCodeAt(0), 0)"
+  - id: score
+    kind: formula
+    expr: "(char_sum % 40) + 60"
+  - id: verdict
+    kind: formula
+    expr: 'score < 70 ? "Friends" : (score < 85 ? "Good match" : "Soulmates")'
+  - id: shared_letters
+    kind: formula
+    expr: "name1.toLowerCase().split('').filter(c => name2.toLowerCase().includes(c)).filter((c, i, arr) => arr.indexOf(c) === i).join('')"

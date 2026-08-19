@@ -1,0 +1,41 @@
+id: breath-pacer
+title: "Box breathing"
+description: "4-4-4-4 breathing pattern, with a circle that grows and shrinks"
+version: 0.1.0
+cells:
+  - id: pattern
+    kind: value
+    value: [4, 4, 4, 4]
+  - id: phase_names
+    kind: value
+    value: ["Inhale", "Hold", "Exhale", "Hold"]
+  - id: total_cycle
+    kind: formula
+    expr: "pattern.reduce((a,b) => a+b, 0)"
+  - id: current_second
+    kind: value
+    value: 0
+  - id: cycle_position
+    kind: formula
+    expr: "current_second % total_cycle"
+  - id: current_phase_index
+    kind: formula
+    expr: "pattern.findIndex((dur, i) => cycle_position < pattern.slice(0, i+1).reduce((a,b) => a+b, 0))"
+  - id: current_phase
+    kind: formula
+    expr: "phase_names[current_phase_index] || 'Done'"
+  - id: current_duration
+    kind: formula
+    expr: "pattern[current_phase_index] || 0"
+  - id: phase_progress
+    kind: formula
+    expr: "0"
+  - id: circle_size
+    kind: formula
+    expr: 'current_phase === "Inhale" ? 50 + phase_progress * 50 : (current_phase === "Exhale" ? 100 - phase_progress * 50 : (current_phase === "Hold" && current_phase_index === 1 ? 100 : 50))'
+  - id: breaths_completed
+    kind: value
+    value: 0
+  - id: minutes_practiced
+    kind: formula
+    expr: "Math.floor(breaths_completed * total_cycle / 60)"

@@ -1,0 +1,50 @@
+id: dice-dnd
+title: "D&D dice roller"
+description: "Roll any combination of d4, d6, d8, d10, d12, d20, d100"
+version: 0.1.0
+cells:
+  - id: d4_count
+    kind: value
+    value: 0
+  - id: d6_count
+    kind: value
+    value: 1
+  - id: d8_count
+    kind: value
+    value: 0
+  - id: d10_count
+    kind: value
+    value: 0
+  - id: d12_count
+    kind: value
+    value: 0
+  - id: d20_count
+    kind: value
+    value: 1
+  - id: modifier
+    kind: value
+    value: 3
+  - id: d4_rolls
+    kind: formula
+    expr: "Array.from({length: d4_count}, () => Math.floor(Math.random() * 4) + 1)"
+  - id: d6_rolls
+    kind: formula
+    expr: "Array.from({length: d6_count}, () => Math.floor(Math.random() * 6) + 1)"
+  - id: d8_rolls
+    kind: formula
+    expr: "Array.from({length: d8_count}, () => Math.floor(Math.random() * 8) + 1)"
+  - id: d10_rolls
+    kind: formula
+    expr: "Array.from({length: d10_count}, () => Math.floor(Math.random() * 10) + 1)"
+  - id: d12_rolls
+    kind: formula
+    expr: "Array.from({length: d12_count}, () => Math.floor(Math.random() * 12) + 1)"
+  - id: d20_rolls
+    kind: formula
+    expr: "Array.from({length: d20_count}, () => Math.floor(Math.random() * 20) + 1)"
+  - id: total
+    kind: formula
+    expr: "[...d4_rolls, ...d6_rolls, ...d8_rolls, ...d10_rolls, ...d12_rolls, ...d20_rolls].reduce((a,b) => a+b, 0) + modifier"
+  - id: formula_text
+    kind: formula
+    expr: '`${d4_count}d4 + ${d6_count}d6 + ${d8_count}d8 + ${d10_count}d10 + ${d12_count}d12 + ${d20_count}d20 + ${modifier}`'

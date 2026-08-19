@@ -1,0 +1,47 @@
+id: tip-calculator-pro
+title: "Tip calculator (multi-party)"
+description: "Split a bill across N people, with tip, tax, and rounding"
+version: 0.1.0
+cells:
+  - id: bill
+    kind: value
+    value: 100.00
+  - id: tax_rate
+    kind: value
+    value: 0.0875
+  - id: tip_rate
+    kind: value
+    value: 0.18
+  - id: num_people
+    kind: value
+    value: 4
+  - id: tax
+    kind: formula
+    expr: "bill * tax_rate"
+  - id: subtotal_after_tax
+    kind: formula
+    expr: "bill + tax"
+  - id: tip
+    kind: formula
+    expr: "subtotal_after_tax * tip_rate"
+  - id: total
+    kind: formula
+    expr: "subtotal_after_tax + tip"
+  - id: per_person
+    kind: formula
+    expr: "total / num_people"
+  - id: per_person_tip
+    kind: formula
+    expr: "tip / num_people"
+  - id: rounded_per_person
+    kind: formula
+    expr: "Math.ceil(per_person * 100) / 100"
+  - id: total_rounded
+    kind: formula
+    expr: "rounded_per_person * num_people"
+  - id: rounding_diff
+    kind: formula
+    expr: "total_rounded - total"
+  - id: quality
+    kind: formula
+    expr: 'tip_rate < 0.15 ? "Stingy" : (tip_rate < 0.20 ? "Standard" : (tip_rate < 0.25 ? "Generous" : "Lavish"))'
