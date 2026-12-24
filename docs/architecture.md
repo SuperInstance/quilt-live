@@ -80,24 +80,30 @@ to bracket access:
 = a + b
 ```
 
-becomes (in source):
+becomes a function whose variables are the cells it names:
 
 ```js
-return (cells["a"] + cells["b"]);
+new Function('cells', 'abs', 'min', 'max', 'clamp', 'caller', 'a', 'b',
+  'return (a + b);')
 ```
 
-The rewrite is regex-based. It walks the known cell ids, longest
-first, and replaces each occurrence with `cells["id"]` — but only
-when the id is used as a value (not followed by `(`, so we don't
-shim function names).
+JavaScript does the rest, so a word inside a string stays a word, and
+`[...names]`, `{ length: length }` and `rows.map(b => b.owes)` mean what they
+say. An id that cannot be a variable (`net.monthly`, `a-b`, `class`) is
+written as `cells["net.monthly"]` instead. When several ids start at one place,
+the longest wins.
 
-Helpers (`abs`, `min`, `max`, `clamp`) are passed as function
-arguments, so they're always in scope. They shadow any cell with the
-same name (which is almost never what you want — name your cell
-something else).
+Names are looked up at the places in the text where a word can start and end,
+so the cost depends on the formula, not on the size of the sheet.
 
-The result is a `new Function('cells', 'abs', 'min', 'max', 'clamp',
-'caller', body)`. Calling it gives you the cell's value. Errors are
+Helpers (`abs`, `min`, `max`, `clamp`) are always in scope. In a sheet with a
+cell called `abs`, `abs(x)` is still the helper and a bare `abs` is the cell.
+
+Before a formula runs, the formulas it reads are worked out, from a list of
+steps rather than by functions calling each other. A ring gives the error
+`circular reference: a -> b -> a`.
+
+Errors are
 caught and turned into a `CellValue` with `status: 'error'`.
 
 ## Program cells

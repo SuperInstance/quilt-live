@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+- Engine: names in a formula are looked up in the text instead of trying
+  every id in the sheet. 2,000 formulas load in 10 ms instead of 2.3 s, and a
+  chain of 800 reads in 18 ms instead of 551 ms.
+- Engine: formulas that read each other give the error
+  `circular reference: x2 -> x1 -> x2`. The answer used to be `NaN`, without
+  an error.
+- Engine: a chain of thousands of formulas no longer runs out of stack.
+- Engine: a formula that does not compile gives an error on its own cell.
+  `get` used to reject instead, or, when another formula asked, nothing was
+  said at all.
+- Engine: cells are variables of the formula instead of being pasted into its
+  text. Words in strings are left alone, and spreads, function cells, object
+  keys and arrow parameters work.
+- Engine: `people.length` depends on `people`. If `people` was a formula, the
+  answer used to come out before it had run.
+- Engine: a formula shared by two callers gives each its own answer.
+- Parser: the cell after a list is no longer lost; lists can hold lists, maps
+  and plain words; a nested map is a map; `\\` and `\"` in double quotes are
+  unescaped.
+- All 84 examples run without errors; 13 did not. `dice-roller` named a cell
+  that was not there and now uses `average`.
+
 ## v0.2.0
 
 **54 ready-to-load examples** spanning 8+ domains. New categories:

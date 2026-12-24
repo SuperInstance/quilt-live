@@ -38,7 +38,7 @@ cells:
     expr: "Math.min(stat_1, stat_2, stat_3, stat_4, stat_5, stat_6)"
   - id: modifier
     kind: formula
-    expr: "Math.floor((stat - 10) / 2)"
+    expr: "Math.floor((average - 10) / 2)"
   - id: quality
     kind: formula
     expr: 'average >= 14 ? "Heroic" : (average >= 12 ? "Strong" : (average >= 10 ? "Average" : "Weak"))'
