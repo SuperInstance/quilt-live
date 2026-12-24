@@ -88,11 +88,11 @@ You write the cells. The engine handles the order. The order of writes doesn't m
 
 - **70 KB** single HTML file (engine + UI + 5 starter examples)
 - **0 dependencies** — no build step, no npm, no fetch, no internet
-- **54 working examples** across 8+ domains (productivity, finance, fitness, music, photography, education, automotive, networking, communication, science, security, geography, real estate, travel, gaming, dev tools, time, showcase)
+- **84 example sheets** (71 run without errors under Node; 13 currently report cell errors) across many domains (productivity, finance, fitness, music, photography, education, automotive, networking, communication, science, security, geography, real estate, travel, gaming, dev tools, time, showcase)
 - **Cookie save** — your state persists across browser sessions
 - **Downloadable HTML** — bake your state into the file; share via email, commit to git, run offline forever
-- **Real-browser tested** — 5 test suites, 146 verified checks
-- **Same model as the larger runtimes** — sheets written for Quilt Live run on `@quilt/core` (TypeScript) and `quilt` (Rust)
+- **Tests** — an engine suite (17 tests) and a run over every example; three browser suites that still expect the author's machine
+- **Same model as the larger runtimes** — the same cell kinds as [`@superinstance/quilt-core`](https://github.com/SuperInstance/quilt) (TypeScript) and [quilt-rust](https://github.com/SuperInstance/quilt-rust)
 
 ---
 
@@ -105,10 +105,10 @@ cd quilt-live
 
 # Develop
 node test/engine.test.js      # 17 engine unit tests
-node test/examples.test.js    # 54 examples in Node
-node test/browser.test.js     # 54 examples in real Chrome
-node test/ui.test.js          # 5 UI examples
-node test/e2e.test.js         # 16-step visitor journey
+node test/examples.test.js    # every example in Node (13 of 84 fail today)
+node test/browser.test.js     # real Chrome; needs puppeteer in /tmp and paths under /workspace
+node test/ui.test.js          # same requirements
+node test/e2e.test.js         # same requirements
 node test/run-all.js          # all 5 in sequence
 
 # Build the single-file artifact
@@ -120,16 +120,16 @@ node build.js
 
 
 
-**54 ready-to-load examples** in [`examples/`](examples/) — covering productivity, finance, fitness, music, photography, education, automotive, networking, communication, science, security, geography, real estate, travel, gaming, dev tools, time, and showcase patterns. Browse the full list in [EXAMPLES.md](EXAMPLES.md). The [`docs/patterns.md`](docs/patterns.md) catalog shows the reusable shapes.
+**84 example sheets** in [`examples/`](examples/) — covering productivity, finance, fitness, music, photography, education, automotive, networking, communication, science, security, geography, real estate, travel, gaming, dev tools, time, and showcase patterns. Browse the full list in [EXAMPLES.md](EXAMPLES.md). The [`docs/patterns.md`](docs/patterns.md) catalog shows the reusable shapes.
 
 | Spec   | Value                                                    |
 | ------ | -------------------------------------------------------- |
-| Size   | ~65 KB single HTML file (engine + UI + 5 examples)        |
+| Size   | ~70 KB single HTML file (engine + UI + 5 examples)        |
 | Deps   | Zero — no build step, no npm, no fetch                     |
 | Engine | Vanilla JS class (`QuiltLite`) — full reactive DAG        |
 | Cells  | 8 kinds: value, formula, api, program, sensor, listener, router, io |
 | State  | Cookie or self-contained .html download                    |
-| Reuse  | Same cells, formulas, programs as the larger `@quilt/core` (TypeScript) and `quilt` crate (Rust) |
+| Reuse  | Same cell kinds as `@superinstance/quilt-core` (TypeScript) and `quilt-rust` |
 
 > "The most useful thing this year."
 > — the thing you can hand to anyone, run with one click, and own.
@@ -314,7 +314,7 @@ The single-file distribution is built by `build.js`:
 
 ```bash
 node build.js
-# → wrote dist/quilt-live.html (~65 KB)
+# → wrote dist/quilt-live.html (~70 KB)
 ```
 
 That's it. One command. No webpack, no rollup, no esbuild. Just text in,
@@ -356,12 +356,12 @@ the same formula syntax (JS), the same per-context memoization. But:
 
 | Runtime    | Where it runs              | Size    | Best for                            |
 | ---------- | -------------------------- | ------- | ----------------------------------- |
-| **Quilt Live** (this) | Browser, one HTML file | ~65 KB  | Try it now, portable sheets         |
-| `@quilt/core` (TS)   | Node, browser, edge     | ~30 KB  | Apps, services, agents              |
-| `quilt` crate (Rust) | Native binaries        | small   | Performance, MCP servers, embedded  |
+| **Quilt Live** (this) | Browser, one HTML file | ~70 KB  | Try it now, portable sheets         |
+| quilt-core (TS)   | Node, browser, edge     | ~30 KB  | Apps, services, agents              |
+| quilt-rust (Rust) | Native binaries        | small   | Performance, MCP servers, embedded  |
 
-All three share the same **sheet format**, the same **cell kinds**, the
-same **reactive semantics**. A sheet you build here works in all three.
+All three share the same **cell model**. They are separate implementations,
+so check a sheet on the runtime you mean to use.
 
 - [github.com/SuperInstance/quilt](https://github.com/SuperInstance/quilt) — TypeScript
 - [github.com/SuperInstance/quilt-rust](https://github.com/SuperInstance/quilt-rust) — Rust
