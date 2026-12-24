@@ -88,10 +88,10 @@ You write the cells. The engine handles the order. The order of writes doesn't m
 
 - **70 KB** single HTML file (engine + UI + 5 starter examples)
 - **0 dependencies** — no build step, no npm, no fetch, no internet
-- **84 example sheets** (71 run without errors under Node; 13 currently report cell errors) across many domains (productivity, finance, fitness, music, photography, education, automotive, networking, communication, science, security, geography, real estate, travel, gaming, dev tools, time, showcase)
+- **84 example sheets** (all of them run without cell errors under Node) across many domains (productivity, finance, fitness, music, photography, education, automotive, networking, communication, science, security, geography, real estate, travel, gaming, dev tools, time, showcase)
 - **Cookie save** — your state persists across browser sessions
 - **Downloadable HTML** — bake your state into the file; share via email, commit to git, run offline forever
-- **Tests** — an engine suite (17 tests) and a run over every example; three browser suites that still expect the author's machine
+- **Tests** — an engine suite (28 tests) and a run over every example; three browser suites that still expect the author's machine
 - **Same model as the larger runtimes** — the same cell kinds as [`@superinstance/quilt-core`](https://github.com/SuperInstance/quilt) (TypeScript) and [quilt-rust](https://github.com/SuperInstance/quilt-rust)
 
 ---
@@ -104,8 +104,8 @@ git clone https://github.com/SuperInstance/quilt-live.git
 cd quilt-live
 
 # Develop
-node test/engine.test.js      # 17 engine unit tests
-node test/examples.test.js    # every example in Node (13 of 84 fail today)
+node test/engine.test.js      # 28 engine unit tests
+node test/examples.test.js    # every example in Node, all 84
 node test/browser.test.js     # real Chrome; needs puppeteer in /tmp and paths under /workspace
 node test/ui.test.js          # same requirements
 node test/e2e.test.js         # same requirements
@@ -304,7 +304,7 @@ Tests live in `test/engine.test.js`. Run:
 node test/engine.test.js
 ```
 
-17 tests, all green.
+28 tests, all green.
 
 ---
 

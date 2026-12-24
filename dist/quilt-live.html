@@ -673,21 +673,22 @@ function coerceScalar(v) {
   if (v === 'false') return false;
   if (/^-?\d+$/.test(v)) return Number(v);
   if (/^-?\d+\.\d+$/.test(v)) return Number(v);
-  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-    return v.slice(1, -1);
-  }
+  // Escapes: \\ and \" inside double quotes, '' inside single ones. Others,
+  // like \n, are left for the formula they are usually part of.
+  if (v.length > 1 && v.startsWith('"') && v.endsWith('"')) return v.slice(1, -1).replace(/\\([\\"])/g, '$1');
+  if (v.length > 1 && v.startsWith("'") && v.endsWith("'")) return v.slice(1, -1).replace(/''/g, "'");
   if (v.startsWith('{') && v.endsWith('}')) {
     return parseFlowMap(v);
+  }
+  if (v.startsWith('[') && v.endsWith(']')) {
+    return parseInlineList(v);
   }
   return v;
 }
 
-function parseFlowMap(v) {
-  // Naive inline flow-style map: { key: value, key: value }
-  const inner = v.slice(1, -1).trim();
-  if (inner === '') return {};
-  const obj = {};
-  // Split on commas not inside quotes.
+// The parts of `a, "b, c", [d, e]`: split at commas, but not inside quotes or
+// brackets.
+function splitFlow(inner) {
   const parts = [];
   let depth = 0, cur = '', inStr = null;
   for (const c of inner) {
@@ -702,15 +703,24 @@ function parseFlowMap(v) {
     else if (c === ',' && depth === 0) { parts.push(cur); cur = ''; }
     else cur += c;
   }
-  if (cur) parts.push(cur);
-  for (const part of parts) {
+  if (cur.trim()) parts.push(cur);
+  return parts.map(p => p.trim());
+}
+
+function parseFlowMap(v) {
+  // Inline map: { key: value, key: value }
+  const obj = {};
+  for (const part of splitFlow(v.slice(1, -1))) {
     const colonAt = part.indexOf(':');
     if (colonAt === -1) continue;
-    const k = part.slice(0, colonAt).trim();
-    const val = part.slice(colonAt + 1).trim();
-    obj[k] = coerceScalar(val);
+    obj[part.slice(0, colonAt).trim()] = coerceScalar(part.slice(colonAt + 1).trim());
   }
   return obj;
+}
+
+function parseInlineList(v) {
+  // Inline list: [a, "b, c", [1, 2]]
+  return splitFlow(v.slice(1, -1)).map(coerceScalar);
 }
 
 function skipCellsBlock(lines, i) {
@@ -747,7 +757,8 @@ function readCells(lines, start) {
         if (!m) { i++; continue; }
         const k = m[1];
         let v = m[2].trim();
-        let brokeAtNextCell = false;
+        // A block has already moved on to the line after it.
+        let pastBlock = false;
         // Block list: a `key:` followed by `  - item` lines.
         // Example:
         //   rules:
@@ -765,10 +776,13 @@ function readCells(lines, start) {
               itemLines.push(lines[i].replace(/^        /, ''));
               i++;
             }
-            // Parse the item as a mini-YAML object.
-            items.push(parseObject(itemLines));
+            // `key: value` lines make an object; anything else is a value.
+            items.push(/^\w+:(\s|$)/.test(itemLines[0])
+              ? parseObject(itemLines)
+              : coerceScalar(itemLines.join(' ').trim()));
           }
           v = items;
+          pastBlock = true;
         } else if (v === '' || v === '|') {
           // block scalar (multi-line)
           i++;
@@ -779,7 +793,6 @@ function readCells(lines, start) {
               block.push(b.replace(/^      /, ''));
               i++;
             } else if (b.match(/^\s*-\s+id:/)) {
-              brokeAtNextCell = true;
               break;
             } else if (b.match(/^    \w+:/) || b.match(/^[A-Za-z_][\w-]*:/)) {
               break;
@@ -787,24 +800,17 @@ function readCells(lines, start) {
               break;
             }
           }
-          v = block.join('\n').replace(/\n+$/, '');
-        } else if (v === '~' || v === 'null') {
-          v = null;
-        } else if (v === 'true') {
-          v = true;
-        } else if (v === 'false') {
-          v = false;
-        } else if (/^-?\d+$/.test(v)) {
-          v = Number(v);
-        } else if (/^-?\d+\.\d+$/.test(v)) {
-          v = Number(v);
-        } else if (v.startsWith('[') && v.endsWith(']')) {
-          v = parseInlineList(v);
-        } else if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-          v = v.slice(1, -1);
+          const filled = block.filter(b => b.trim() !== '');
+          // After a bare `key:`, lines of `name: value` are a map.
+          v = v === '' && filled.length && filled.every(b => /^\w+:\s+\S/.test(b))
+            ? parseObject(filled)
+            : block.join('\n').replace(/\n+$/, '');
+          pastBlock = true;
+        } else {
+          v = coerceScalar(v);
         }
         cell[k] = v;
-        if (!brokeAtNextCell) i++;
+        if (!pastBlock) i++;
       }
       cells.push(cell);
       continue;
@@ -812,19 +818,6 @@ function readCells(lines, start) {
     i++;
   }
   return cells;
-}
-
-function parseInlineList(v) {
-  // Naive: [a, b, c] or ["a", "b"]
-  const inner = v.slice(1, -1).trim();
-  if (inner === '') return [];
-  return inner.split(',').map(s => {
-    s = s.trim();
-    if (s.startsWith('"') && s.endsWith('"')) return s.slice(1, -1);
-    if (s.startsWith("'") && s.endsWith("'")) return s.slice(1, -1);
-    if (/^-?\d+$/.test(s)) return Number(s);
-    return s;
-  });
 }
 
 function parseObject(lines) {
@@ -845,40 +838,121 @@ function parseObject(lines) {
 // Formula engine
 // =============================================================================
 
-function compileFormula(expr, knownIds, selfId) {
-  let body = expr.startsWith('=') ? expr.slice(1) : expr;
-  // First pass: substitute all bare cell ids with unique placeholders.
-  // This avoids the rewrite interfering with itself when the replacement
-  // contains a substring that matches another cell id.
-  const sorted = [...knownIds].sort((a, b) => b.length - a.length);
-  const subs = new Map();
-  let nextPlaceholder = 0;
-  for (const id of sorted) {
-    if (id === selfId) continue;
-    const safe = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp(`(?<![A-Za-z0-9_.])${safe}(?![A-Za-z0-9_(])`, 'g');
-    const placeholder = `__Q${nextPlaceholder++}__`;
-    if (re.test(body)) {
-      subs.set(placeholder, `cells[${JSON.stringify(id)}]`);
-      // Re-create the regex since we used test() (lastIndex moves on /g).
-      const re2 = new RegExp(`(?<![A-Za-z0-9_.])${safe}(?![A-Za-z0-9_(])`, 'g');
-      body = body.replace(re2, placeholder);
+// The text with everything inside quotes blanked out, position for position,
+// so that a word in a sentence is not taken for a cell. The code in `${...}`
+// stays.
+function maskStrings(text) {
+  let out = '', quote = null, depth = 0;
+  const outer = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === '\\') { out += i + 1 < text.length ? '  ' : ' '; i++; }
+      else if (c === quote) { quote = null; out += c; }
+      else if (quote === '`' && c === '$' && text[i + 1] === '{') {
+        out += '${'; i++; outer.push(depth); depth = 0; quote = null;
+      } else out += ' ';
+      continue;
     }
+    if (c === '"' || c === "'" || c === '`') quote = c;
+    else if (c === '{') depth++;
+    else if (c === '}') {
+      if (depth === 0 && outer.length) { quote = '`'; depth = outer.pop(); }
+      else depth--;
+    }
+    out += c;
   }
-  // Second pass: replace placeholders with the actual cells[...] access.
-  for (const [ph, replacement] of subs) {
-    body = body.split(ph).join(replacement);
-  }
-  return new Function('cells', 'abs', 'min', 'max', 'clamp', 'caller',
-    `return (${body});`);
+  return out;
 }
 
-function evalFormula(cell, ctx, allCells) {
-  const knownIds = [...allCells.keys()];
-  const fn = compileFormula(cell.def.expr || '', knownIds, cell.id);
+// Where a formula names cells: [{ id, start }], left to right, the longest id
+// when several start at one place. Only pieces of text between two edges of
+// words are looked up, so the cost depends on the formula and not on how many
+// cells the sheet has. The cell itself is not looked for: in a cell called
+// `input.length`, `input.length` is a property of `input`.
+function findNames(text, known, longest, selfId) {
+  const code = maskStrings(text);
+  const word = (i) => i >= 0 && i < code.length && /[A-Za-z0-9_$]/.test(code[i]);
+  const ends = [];
+  for (let i = 1; i <= code.length; i++) if (!word(i)) ends.push(i);
+  const found = [];
+  let first = 0;
+  for (let start = 0; start < code.length; start++) {
+    while (first < ends.length && ends[first] <= start) first++;
+    if (word(start - 1)) continue;
+    // `x.total` is a property of x; `...total` is the cell, spread out.
+    if (code[start - 1] === '.' && code.slice(start - 3, start) !== '...') continue;
+    let last = first;
+    while (last < ends.length && ends[last] - start <= longest) last++;
+    for (let e = last - 1; e >= first; e--) {
+      const id = code.slice(start, ends[e]);
+      if (id === selfId || !known.has(id)) continue;
+      // The key in `{ total: 1 }` is not the cell either.
+      if (/[{,]\s*$/.test(code.slice(0, start)) && /^\s*:/.test(code.slice(ends[e]))) break;
+      found.push({ id, start });
+      start = ends[e] - 1;
+      break;
+    }
+  }
+  return found;
+}
+
+// The cells a formula reads: those it names, and `cells["id"]` or `cells.id`.
+function cellsReadBy(text, known, longest, selfId) {
+  const ids = new Set(findNames(text, known, longest, selfId).map(n => n.id));
+  if (/\bcells\b/.test(text)) {
+    for (const m of text.matchAll(/\bcells\s*(?:\[\s*(["'`])(.*?)\1\s*\]|\.([A-Za-z_$][\w$]*))/g)) {
+      const id = m[2] !== undefined ? m[2] : m[3];
+      if (known.has(id)) ids.add(id);
+    }
+  }
+  return ids;
+}
+
+const FORMULA_GIVEN = ['cells', 'abs', 'min', 'max', 'clamp', 'caller'];
+
+// Can this id be a variable? `total` can; `net.monthly`, `a-b` and `class`
+// cannot, and neither can a name the formula is given anyway.
+function canBeVariable(id) {
+  if (!/^[A-Za-z_$][\w$]*$/.test(id) || FORMULA_GIVEN.includes(id)) return false;
+  try { new Function(id, ''); return true; } catch { return false; }
+}
+
+// Cells become variables of the function, and JavaScript does the rest:
+// strings, `[...names]`, `{ length: length }` and `b => b.owes` mean what they
+// say. Only ids that cannot be variables are written as `cells["id"]`.
+function compileFormula(expr, known, longest, selfId) {
+  const body = expr.startsWith('=') ? expr.slice(1) : expr;
+  const variables = new Set();
+  let out = '', at = 0;
+  for (const { id, start } of findNames(body, known, longest, selfId)) {
+    if (canBeVariable(id)) { variables.add(id); continue; }
+    // `abs(x)` is the helper even when a cell is called abs.
+    if (body[start + id.length] === '(' && FORMULA_GIVEN.includes(id)) continue;
+    out += body.slice(at, start) + `cells[${JSON.stringify(id)}]`;
+    at = start + id.length;
+  }
+  const names = [...variables];
+  return { names, fn: new Function(...FORMULA_GIVEN, ...names, `return (${out + body.slice(at)});`) };
+}
+
+// `fresh` holds the formulas this one reads, worked out for this caller.
+function evalFormula(cell, ctx, allCells, longest, fresh) {
+  const expr = cell.def.expr || '';
+  let compiled;
+  try {
+    compiled = compileFormula(expr, allCells, longest, cell.id);
+  } catch (err) {
+    // `undefined`, not `null`: a sum over it is then NaN, which shows, where
+    // null would count as 0.
+    return { data: undefined, status: CellStatus.ERROR, error: { message: String(err.message || err) }, computedAt: null };
+  }
+  const read = (id) => (fresh.get(id) || allCells.get(id).value).data;
+  // A formula that says `cells` itself may look at any of them; the others
+  // read only the cells they name.
   const cellsObj = {};
-  for (const [id, other] of allCells) {
-    cellsObj[id] = other.value.data;
+  for (const id of /\bcells\b/.test(expr) ? allCells.keys() : cellsReadBy(expr, allCells, longest, cell.id)) {
+    cellsObj[id] = read(id);
   }
   const proxy = new Proxy(cellsObj, {
     get(t, p) { return typeof p === 'string' && p in t ? t[p] : undefined; },
@@ -886,8 +960,8 @@ function evalFormula(cell, ctx, allCells) {
   });
   const caller = ctx || {};
   try {
-    const data = fn(proxy, Math.abs, Math.min, Math.max,
-      (n, lo, hi) => Math.min(Math.max(n, lo), hi), caller);
+    const data = compiled.fn(proxy, Math.abs, Math.min, Math.max,
+      (n, lo, hi) => Math.min(Math.max(n, lo), hi), caller, ...compiled.names.map(read));
     return makeCellValue(data);
   } catch (err) {
     return { data: null, status: CellStatus.ERROR, error: { message: String(err.message || err) }, computedAt: null };
@@ -1051,6 +1125,7 @@ class QuiltLite {
     this.cells = new Map();
     this.subscriptions = new Map();
     this._subCounter = 0;
+    this._longestId = 0;
   }
 
   defineCell(def) {
@@ -1064,6 +1139,7 @@ class QuiltLite {
     const cell = makeCell(def.id, def);
     cell.value = initial;
     this.cells.set(def.id, cell);
+    this._longestId = Math.max(this._longestId, String(def.id).length);
     return cell;
   }
 
@@ -1104,22 +1180,9 @@ class QuiltLite {
   }
 
   _autoDetectDeps(cell) {
-    const expr = (cell.def.expr || '').replace(/^=/, '');
-    for (const [id, other] of this.cells) {
-      if (id === cell.id) continue;
-      if (this._exprContainsToken(expr, id)) this._addDep(cell.id, id);
+    for (const id of cellsReadBy(cell.def.expr || '', this.cells, this._longestId, cell.id)) {
+      if (id !== cell.id) this._addDep(cell.id, id);
     }
-  }
-
-  _tokenizeIds(expr) {
-    // Match bare identifiers (not strings, not property access).
-    return [...new Set(expr.match(/[A-Za-z_][A-Za-z0-9_]*/g) || [])];
-  }
-
-  _exprContainsToken(expr, id) {
-    const safe = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp(`(?<![A-Za-z0-9_])${safe}(?![A-Za-z0-9_.])`);
-    return re.test(expr);
   }
 
   _addDep(from, to) {
@@ -1192,22 +1255,51 @@ class QuiltLite {
       default:
         result = { data: null, status: CellStatus.ERROR, error: { message: 'unknown kind: ' + cell.def.kind }, computedAt: null };
     }
-    cell.contextCache.set(key, result);
-    cell.value = result;
-    cell.lastContext = fullCtx;
+    this._remember(cell, fullCtx, result);
     return cloneCellValue(result);
   }
 
+  // Work out a formula, and first the formulas it needs. A list of steps
+  // rather than functions calling each other, so a long chain does not run
+  // out of stack, and a ring is noticed and named.
   _evalFormulaChain(cell, ctx) {
-    // Pre-evaluate formula dependencies (recursively).
-    for (const dep of cell.dependencies) {
-      const depCell = this.cells.get(dep);
-      if (depCell && depCell.def.kind === 'formula') {
-        // Recursive: will be cached.
-        this.get(dep, ctx);
+    const step = (c, fullCtx) => ({ cell: c, ctx: fullCtx, needs: [...c.dependencies], at: 0 });
+    const path = [step(cell, ctx)];
+    const open = new Set([cell.id]);
+    const done = new Map();
+    for (;;) {
+      const top = path[path.length - 1];
+      if (top.at < top.needs.length) {
+        const id = top.needs[top.at++];
+        const need = this.cells.get(id);
+        if (!need || need.def.kind !== 'formula' || done.has(id)) continue;
+        if (open.has(id)) {
+          const ids = path.map(s => s.cell.id);
+          const ring = [...ids.slice(ids.indexOf(id)), id].join(' -> ');
+          const error = { data: null, status: CellStatus.ERROR, error: { message: 'circular reference: ' + ring }, computedAt: null };
+          for (const s of path) this._remember(s.cell, s.ctx, error);
+          return error;
+        }
+        const needCtx = { ...top.ctx, caller: id };
+        const known = need.contextCache.get(JSON.stringify(needCtx));
+        if (known && known.status === CellStatus.READY && !known.error) { done.set(id, known); continue; }
+        open.add(id);
+        path.push(step(need, needCtx));
+        continue;
       }
+      path.pop();
+      open.delete(top.cell.id);
+      const result = evalFormula(top.cell, top.ctx, this.cells, this._longestId, done);
+      if (path.length === 0) return result;
+      done.set(top.cell.id, result);
+      this._remember(top.cell, top.ctx, result);
     }
-    return evalFormula(cell, ctx, this.cells);
+  }
+
+  _remember(cell, fullCtx, result) {
+    cell.contextCache.set(JSON.stringify(fullCtx), result);
+    cell.value = result;
+    cell.lastContext = fullCtx;
   }
 
   async set(id, value, ctx) {
@@ -1249,6 +1341,7 @@ class QuiltLite {
       cell.value = c.value;
       cell.contextCache = new Map(Object.entries(c.contextCache || {}));
       e.cells.set(c.id, cell);
+      e._longestId = Math.max(e._longestId, String(c.id).length);
     }
     // Re-establish dep edges.
     for (const cell of e.cells.values()) {

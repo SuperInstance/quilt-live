@@ -234,6 +234,141 @@ cells:
     assert.strictEqual(v.data, 0.4);
   });
 
+  // ============= Shapes that used to be slow or wrong =============
+  const ladder = (n, expr) => {
+    const e = new QuiltEngine('t');
+    const cells = [{ id: 'x0', kind: 'value', value: 1 }];
+    for (let i = 1; i <= n; i++) cells.push({ id: 'x' + i, kind: 'formula', expr: expr(i) });
+    e.loadSheet({ cells });
+    return e;
+  };
+
+  await test('formulas in a ring are an error that names the ring', async () => {
+    const e = ladder(3, i => (i === 1 ? 'x3 + 1' : `x${i - 1} + 1`));
+    const v = await e.get('x1');
+    assert.strictEqual(v.status, CellStatus.ERROR);
+    assert.strictEqual(v.error.message, 'circular reference: x1 -> x3 -> x2 -> x1');
+  });
+
+  await test('a chain of 5000 formulas does not run out of stack', async () => {
+    const e = ladder(5000, i => `x${i - 1} + 1`);
+    assert.strictEqual((await e.get('x5000')).data, 5001);
+    await e.set('x0', 10);
+    assert.strictEqual((await e.get('x5000')).data, 5010);
+  });
+
+  await test('a formula is not tried against every id in the sheet', async () => {
+    // Counted rather than timed: a clock makes a poor judge on a busy machine.
+    const e = ladder(2000, () => 'x0 + 1');
+    let asked = 0;
+    const has = e.cells.has;
+    e.cells.has = function (id) { asked++; return has.call(this, id); };
+    e.cells.keys = () => { throw new Error('walked every cell'); };
+    e._autoDetectDeps(e.getCell('x7'));
+    assert.ok(asked < 20, `looked up ${asked} pieces`);
+    assert.deepStrictEqual([...e.getCell('x7').dependencies], ['x0']);
+  });
+
+  await test('a formula that does not compile says so', async () => {
+    const e = ladder(1, () => 'x0 +');
+    const v = await e.get('x1');
+    assert.strictEqual(v.status, CellStatus.ERROR);
+    assert.ok(/Unexpected token/.test(v.error.message));
+  });
+
+  await test('a formula that looks at `cells` sees all of them', async () => {
+    const e = ladder(3, i => (i === 3 ? 'Object.keys(cells).length' : 'x0'));
+    assert.strictEqual((await e.get('x3')).data, 4);
+  });
+
+  // ============= What a formula means =============
+  const sheetOf = (cells) => {
+    const e = new QuiltEngine('t');
+    e.loadSheet({ cells: Object.entries(cells).map(([id, x]) =>
+      typeof x === 'string' && x[0] === '=' ? { id, kind: 'formula', expr: x } : { id, kind: 'value', value: x }) });
+    return async (id, ctx) => {
+      const v = await e.get(id, ctx);
+      if (v.error) throw new Error(v.error.message);
+      return JSON.parse(JSON.stringify(v.data)); // plain objects of this realm
+    };
+  };
+
+  await test('names in strings are words, not cells', async () => {
+    const get = sheetOf({ rate: 2, a: '="rate is " + rate', b: '=`rate ${rate} rate`', c: '=cells["rate"] + rate' });
+    assert.strictEqual(await get('a'), 'rate is 2');
+    assert.strictEqual(await get('b'), 'rate 2 rate');
+    assert.strictEqual(await get('c'), 4);
+  });
+
+  await test('cells can be spread, called, used as keys and hidden by a parameter', async () => {
+    const get = sheetOf({
+      xs: [3, 1, 2], n: 2, twice: '=v => v * 2',
+      top: '=Math.max(...xs)', called: '=twice(n)', key: '=({ n: n, xs })', hidden: '=xs.map(n => n + 1)',
+    });
+    assert.strictEqual(await get('top'), 3);
+    assert.strictEqual(await get('called'), 4);
+    assert.deepStrictEqual(await get('key'), { n: 2, xs: [3, 1, 2] });
+    assert.deepStrictEqual(await get('hidden'), [4, 2, 3]);
+  });
+
+  await test('ids that cannot be variables, and a cell named after a property', async () => {
+    const get = sheetOf({ 'net.monthly': 10, 'a-b': 3, abs: 7, net: { yearly: 1 }, word: 'quilt',
+      sum: '=net.monthly + a-b + net.yearly', helper: '=abs(-2) + abs', 'word.length': '=word.length' });
+    assert.strictEqual(await get('sum'), 14);
+    assert.strictEqual(await get('helper'), 9);
+    assert.strictEqual(await get('word.length'), 5);
+  });
+
+  await test('`x.length` waits for x when x is a formula', async () => {
+    const get = sheetOf({ size: '=list.length', list: '=[1, 2, 3]' });
+    assert.strictEqual(await get('size'), 3);
+  });
+
+  await test('two callers each get their own answer through a shared formula', async () => {
+    const get = sheetOf({ mine: '=caller.row * 10', plus: '=mine + 1' });
+    assert.strictEqual(await get('plus', { row: 1 }), 11);
+    assert.strictEqual(await get('plus', { row: 2 }), 21);
+    assert.strictEqual(await get('mine', { row: 1 }), 10);
+    const e = sheetOf({ mine: '=caller.row * 10', b: '=mine + 1', c: '=mine + 2' });
+    await e('b', { row: 1 }); await e('mine', { row: 2 });
+    assert.strictEqual(await e('c', { row: 1 }), 12);
+  });
+
+  await test('the sheet reader: lists of lists, of objects and of words, maps, and the cell after them', async () => {
+    const sheet = parseSheet(`id: t
+cells:
+  - id: grid
+    value:
+      - [1, 2]
+      - [3, 4]
+  - id: people
+    value:
+      - { name: "Ada, Lady", age: 36 }
+      - { name: "Bob", tags: [a, "b, c"] }
+  - id: words
+    value:
+      - one
+      - "two: three"
+  - id: map
+    value:
+      left: 1
+      right: "x, y"
+  - id: count
+    kind: formula
+    expr: "words[1].split(/\\\\s+/).length"
+`);
+    const got = JSON.parse(JSON.stringify(Object.fromEntries(sheet.cells.map(c => [c.id, c.value]))));
+    assert.deepStrictEqual(got, {
+      grid: [[1, 2], [3, 4]],
+      people: [{ name: 'Ada, Lady', age: 36 }, { name: 'Bob', tags: ['a', 'b, c'] }],
+      words: ['one', 'two: three'],
+      map: { left: 1, right: 'x, y' },
+    });
+    const e = new QuiltEngine('t');
+    e.loadSheet(sheet);
+    assert.strictEqual((await e.get('count')).data, 2);
+  });
+
   // Done
   console.log('\n' + (passed + failed) + ' tests: ' + passed + ' passed, ' + failed + ' failed');
   process.exit(failed === 0 ? 0 : 1);
