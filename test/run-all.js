@@ -14,6 +14,7 @@ const here = __dirname;
 const tests = [
   'engine.test.js',
   'examples.test.js',
+  'harness.test.js',
   'browser.test.js',
   'ui.test.js',
   'e2e.test.js',

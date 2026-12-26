@@ -19,5 +19,8 @@
   "keywords": ["reactive", "spreadsheet", "dataflow", "single-file", "portable"],
   "engines": {
     "node": ">=14"
+  },
+  "devDependencies": {
+    "puppeteer": "^24.43.1"
   }
 }
