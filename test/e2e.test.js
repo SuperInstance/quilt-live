@@ -11,7 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
-const puppeteer = require('/tmp/node_modules/puppeteer');
+const puppeteer = require('puppeteer');
 
 const dist = path.join(__dirname, '..', 'dist', 'quilt-live.html');
 const examplesDir = path.join(__dirname, '..', 'examples');
@@ -21,7 +21,7 @@ const port = 8771;
   const server = http.createServer((req, res) => {
     let p = req.url.split('?')[0];
     if (p === '/quilt-live.html') p = '/dist/quilt-live.html';
-    let abs = path.join('/workspace/quilt-live', p);
+    let abs = path.join(__dirname, '..', p);
     if (!fs.existsSync(abs)) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'content-type': p.endsWith('.html') ? 'text/html' : 'text/plain' });
     res.end(fs.readFileSync(abs));
@@ -29,7 +29,12 @@ const port = 8771;
   await new Promise(r => server.listen(port, r));
   const url = `http://localhost:${port}/quilt-live.html`;
 
-  const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+  const browser = await puppeteer.launch({
+    headless: true,
+    // Lets a machine without puppeteer's bundled Chrome point at a local one.
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
+    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+  });
   const page = await browser.newPage();
   page.on('pageerror', err => console.log('PAGE ERROR:', err.message));
   page.on('console', msg => {
